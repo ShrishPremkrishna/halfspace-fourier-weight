@@ -1,0 +1,759 @@
+\documentclass[11pt]{amsart}
+\usepackage[letterpaper,hmargin=1.05in,vmargin=.85in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amssymb,alltt,tikz,booktabs}
+\usepackage[expansion=false]{microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={The Fourier weight of halfspaces with small coefficients},pdfauthor={Shrish Premkrishna}}
+\ifdefined\pdftrailerid\pdftrailerid{}\fi
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem*{conjecture}{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\numberwithin{equation}{section}
+
+\newcommand{\E}{\mathbb E}
+\renewcommand{\Pr}{\mathbb P}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\abs}[1]{|#1|}
+\newcommand{\dist}[1]{\langle\!\langle #1\rangle\!\rangle}
+\newcommand{\pos}[1]{(#1)_+}
+\newcommand{\sN}{\sqrt N}
+\DeclareMathOperator{\sgn}{sgn}
+\renewcommand{\labelenumi}{(\roman{enumi})}
+\newcommand{\step}[1]{\subsection*{#1}}
+
+\title{The Fourier weight of halfspaces with small coefficients}
+\author{Shrish Premkrishna}
+\date{December 25, 2026}
+\subjclass[2020]{Primary 06E30; Secondary 60E15, 60G50, 68V20}
+\keywords{halfspace, linear threshold function, Fourier weight, Rademacher sum, Khintchine inequality, Lean}
+\thanks{Licensed under \href{https://creativecommons.org/licenses/by/4.0/}{Creative Commons Attribution 4.0 International}.}
+
+\begin{document}
+\begin{abstract}
+A conjecture usually attributed to Benjamini, Kalai and Schramm says that every halfspace on the discrete cube has Fourier weight at least $2/\pi$ on degrees $0$ and~$1$. We prove this for all halfspaces with small coefficients: there is an absolute constant $\delta>0$ such that it holds for $\sgn(a\cdot x-s)$ whenever $\abs a=1$, $\max\abs{a_i}\le\delta$ and $s$ is any real number, with one fixed sign, $1$ or~$-1$, on all ties. For $s=0$ and without ties the weight is at least $2/\pi+c\sum a_i^4$ with an absolute constant $c>0$. Before, this was known with an error term. The general case remains open, and the proof gives no value for~$\delta$.
+
+The difficulty is a resonance between $a$ and a lattice, which can push $(\E\abs{a\cdot x})^2$ below $2/\pi$. We show that the weight lost in the direction of $a$ comes back in a second direction. The two are compared by an inequality of Szarek type for rounding errors. Both theorems have been formally verified in Lean.
+\end{abstract}
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Let $x$ be uniform on $\{-1,1\}^n$. For a function $f$ on the cube with values in $[-1,1]$ let
+\[
+ W^{\le1}(f)=(\E f)^2+\sum_{i=1}^n(\E f(x)x_i)^2
+\]
+be its Fourier weight on degrees $0$ and~$1$. A \emph{halfspace}, or linear threshold function, is a function $\sgn(a\cdot x-s)$ with $a\in\R^n$ and $s\in\R$. Here $\sgn0=0$. If $a\cdot x=s$ for some $x$ in the cube, we say that there are \emph{ties}, and we then have to say which value $f$ takes on them.
+
+\begin{conjecture}
+Every halfspace $f$ with values in $\{-1,1\}$ satisfies $W^{\le1}(f)\ge\frac2\pi$.
+\end{conjecture}
+
+This is Conjecture~5.3 in the book of O'Donnell~\cite{OD}, where it is called folklore. It is usually attributed to Benjamini, Kalai and Schramm, who conjectured in~\cite[Remark~3.7]{BKS} that among the weighted majority functions the one with equal weights minimizes the sum of the squared influences. Majority functions show that $\frac2\pi$ would be best possible. We prove the conjecture if all coefficients are small. Such halfspaces are often called \emph{regular}.
+
+\begin{theorem}\label{thm:main}
+There are absolute constants $\delta>0$ and $c>0$ such that the following holds. Let $a\in\R^n$ with $\sum a_i^2=1$ and $\max\abs{a_i}\le\delta$, and suppose that $a\cdot x\ne0$ for all $x\in\{-1,1\}^n$. Then $f(x)=\sgn(a\cdot x)$ satisfies
+\begin{equation}\label{eq:main}
+ \sum_{i=1}^n(\E f(x)x_i)^2\ge\frac2\pi+c\sum_{i=1}^na_i^4 .
+\end{equation}
+\end{theorem}
+
+\begin{theorem}\label{thm:threshold}
+There is an absolute constant $\delta>0$ such that the following holds. Let $a\in\R^n$ with $\sum a_i^2=1$ and $\max\abs{a_i}\le\delta$, let $s\in\R$ and $b\in\{-1,1\}$. Let $f(x)=\sgn(a\cdot x-s)$ if $a\cdot x\ne s$, and $f(x)=b$ otherwise. Then $W^{\le1}(f)\ge\frac2\pi$.
+\end{theorem}
+
+Both theorems, with complete proofs, have been checked in Lean (Section~\ref{sec:lean}). The proof is by contradiction and compactness, and it gives no value for $\delta$ or~$c$. For halfspaces with large coefficients the conjecture remains open.
+
+\step{What was known}
+Gotsman and Linial~\cite{GL} observed that $W^{\le1}(f)\ge\frac12$ for every halfspace. De, Diakonikolas and Servedio~\cite{DDS} proved a bound $\frac12+c$. Fang and Wang~\cite{FW} obtained $0.55100929$, and Eriksson~\cite{Er3} obtained $\frac{625}{1024}>0.6103$. These bounds hold for all halfspaces.
+
+For small coefficients the bound $\frac2\pi$ was known up to an error that tends to zero with $\delta=\max\abs{a_i}$. By the central limit theorem with error term, $\E\abs{a\cdot x}\ge\sqrt{2/\pi}-O(\delta)$ (O'Donnell~\cite[Theorem~5.16]{OD}), and hence the left side of~\eqref{eq:main} is at least $\frac2\pi-O(\delta)$. This is stated by Gopi~\cite[Theorem~6]{Gopi}; see also~\cite[Theorem~5.17]{OD} on noise stability. For every threshold, Matulef, O'Donnell, Rubinfeld and Servedio~\cite[Theorem~48]{MORS} compare the weight on degree one with a function of the mean, if all influences are small. In terms of the coefficients this is~\cite[Theorem~45]{DDS}. It gives $W^{\le1}(f)\ge\frac2\pi-O(\delta^{1/6})$.
+
+More is known about the first moment. Yu~\cite{Yu2} improved the error of $\E\abs{a\cdot x}$ to $O(\delta^2)$. An estimate for functions with one kink in~\cite[``Signed-third-moment estimate'']{Yu1}, applied to $h(y)=\abs y$, gives $O(q)$ with $q=\sum a_i^4$. For the lower bound the best constant is $\frac14$. It is contained in a bound of Xie~\cite[Lemma~1]{Xie}, which rests on Haagerup's method (see also~\cite[(9)]{FW}), and Eriksson~\cite[Theorem~1.4]{Er0} proved
+\[
+ \E\abs{a\cdot x}\Big/\sqrt{2/\pi}>1-\tfrac14q+\tfrac1{32}\sum_ia_i^6
+\]
+for all unit vectors. The bounds on both sides are due to Ky and Dang~\cite[Supplement, Theorem~III.3.1]{KD}, uniformly in the shift, and to Eriksson~\cite[Theorem~3]{Er2}, whose paper is a few days younger: as $\max\abs{a_i}\to0$,
+\begin{equation}\label{eq:er}
+ 1-\tfrac14q-o(q)\ \le\ \E\abs{a\cdot x}\Big/\sqrt{2/\pi}\ \le\ 1+\tfrac14q+o(q).
+\end{equation}
+Both constants are attained by equal coefficients, the lower one for even and the upper one for odd~$n$. Ky and Dang~\cite[Supplement, (III.4.2)]{KD} give a necessary condition for equality in the limit on the right, and Eriksson~\cite[Theorem~3]{Er2} characterizes it on both sides. Since the left side of~\eqref{eq:main} is at least $(\E\abs{a\cdot x})^2$, it follows that it is at least $\frac2\pi(1-\frac12q)$. As far as we have seen, these papers do not state the consequences for $W^{\le1}$, which are immediate. They show that the first moment alone cannot give the bound $\frac2\pi$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=.62cm,y=1.05cm]
+ \draw[->] (0,0)--(16.4,0) node[right] {$t$};
+ \draw[->] (0,-1.2)--(0,1.3);
+ \foreach \y in {-1,1} \draw (0,\y)--++(-.1,0) node[left,font=\footnotesize] {$\y$};
+ \draw (12.566,0)--++(0,.08) (12.35,-.05) node[below,font=\footnotesize,fill=white,inner sep=1pt] {$\pi\sqrt n$};
+ \draw[densely dotted] plot[domain=0:5,samples=80] (\x,{exp(-\x*\x/2)});
+ \draw plot[domain=0:16,samples=400] (\x,{cos(deg(\x/4))^16});
+ \draw[densely dashed] plot[domain=0:16,samples=400] (\x,{cos(deg(\x*.25))^15});
+\end{tikzpicture}
+\caption{$\E\cos(t\,a\cdot x)=\prod\cos(ta_i)$ for coefficients that are all equal to $\frac14$: $n=16$ (solid) and, without normalization, $n=15$ (dashed). Dotted: the normal case $e^{-t^2/2}$. The second peak is a resonance, and its sign depends on the parity of~$n$.}
+\label{fig:peaks}
+\end{figure}
+
+\step{The idea}
+Let $\kappa=\sqrt{2/\pi}$, the first absolute moment of a normal variable. We use
+\begin{equation}\label{eq:idea1}
+ \E\abs{a\cdot x}=\frac2\pi\int_0^\infty\Bigl(1-\prod_i\cos(ta_i)\Bigr)\frac{dt}{t^2}.
+\end{equation}
+For small $t$ the product is a little smaller than $e^{-t^2/2}$. This makes $\E\abs{a\cdot x}$ larger than $\kappa$, by the factor $1+\frac1{12}\sum a_i^4$. The only danger is that the product becomes large again at a later time~$t$, where $ta$ is close to $\pi\Z^n$, as in Figure~\ref{fig:peaks}. Then
+\[
+ a=\rho(k+w),\qquad k\in\Z^n,\quad\abs{w_i}\le\tfrac12,\quad\abs w=O(1),\quad w\cdot(k+w)=0,\quad\rho>0\text{ small}.
+\]
+We call this a \emph{resonance}. The first one can occur at a time $t$ of order $(\sum a_i^4)^{-1/2}$. Because of the weight $t^{-2}$ it then changes~\eqref{eq:idea1} by an amount of the same order $\sum a_i^4$ as the gain. We take the first resonance. Then $k$ itself has no resonance other than the trivial one (Definition~\ref{def:lattice}). The formulas that follow are for this situation and for large~$\abs k$.
+
+What does a resonance cost? Let $N=\abs k^2$ and $V=w\cdot x$. The integers $k\cdot x$, for $x$ in the cube, all have the same parity. Let $s(y)$ be the distance from $y$ to the nearest integer of the \emph{other} parity. Then
+\begin{equation}\label{eq:idea2}
+ (\E\abs{a\cdot x})^2\ge\frac2\pi\Bigl(1+\frac1N\Bigl(\tfrac16(\theta-1)+\tfrac12-\E s(V)^2-o(1)\Bigr)\Bigr),\qquad\theta=\frac1N\sum_ik_i^4\ge1 .
+\end{equation}
+This is the expansion in~\cite[Supplement, (III.4.1)]{KD} and~\cite[(13)]{Er2}. If $k\cdot x$ is even and $w$ is tiny, then $s(V)$ is close to~$1$, and the weight in the direction of $a$ can fall short of $\frac2\pi$. The shortfall is at most $\frac2\pi\cdot\frac{1+o(1)}{2N}$, and this is the worst case, when $\theta\to1$.
+
+This possible loss comes back in the direction of~$w$. The event $k\cdot x=0$ has probability about $\kappa/\sN$, and on it the sign of $a\cdot x$ is the sign of~$V$. So the coefficient of $f$ in the direction of $w$ is about $\kappa N^{-1/2}\,\E\abs V/\abs w$ if $w$ is tiny, and its square is
+\[
+ \frac2\pi\cdot\frac1N\Bigl(\frac{\E\abs V}{\abs w}\Bigr)^2\ge\frac2\pi\cdot\frac1{2N},
+\]
+by the inequality $\E\abs V\ge\abs w/\sqrt2$ of Szarek~\cite{Sz}. So the best constant in this inequality is exactly the rate of exchange that we need. If $w$ is not tiny, the loss and the gain are both different. Proposition~\ref{prop:round} says that their sum is still nonnegative:
+\begin{equation}\label{eq:idea3}
+ \tfrac12-\E s(V)^2+\frac{\pos{\E H(V)-\abs w^2}^2}{\abs w^2}\ge0,\qquad H(y)=\tfrac12\bigl(y^2+1-s(y)^2\bigr),
+\end{equation}
+for even $k\cdot x$ and $w\ne0$, and $\frac12-\E s(V)^2\ge0$ for odd $k\cdot x$, always with $\abs{w_i}\le\frac12$. This is an inequality about the rounding error $s(V)$ of a Rademacher sum. For $\abs w^2\le\frac12$ it follows from Szarek's inequality and the convexity of~$H$, and in the other cases from one trigonometric majorant of~$z^2$.
+
+Equality in~\eqref{eq:idea3} is possible, for instance for $w=w_0$ with $w_0\cdot x=t(x_1-x_2)$ and $0<t\le\frac12$. But then $(k+w_0)\cdot x$ vanishes for some~$x$. Since $a\cdot x$ has no ties, $w$ can be close to such a vector $w_0$, but not equal to it. However small the remainder $r=w-w_0$ is, it decides the sign on the ties of $k+w_0$. This gives a third direction, with a weight of at least about $\frac2\pi\cdot\frac1{8N}$, which does not depend on the size of~$r$. The other vectors with almost equality are those close to a vector with entries $0$ and $\pm\frac12$. They are treated in the same way, with $\frac1{25}$ in place of~$\frac18$. So in all cases the excess is at least a constant times $\frac1N$, and this is of order $\sum a_i^4$.
+
+The same example shows that ties have to be excluded or broken. For $a=(1,\dots,1)/\sqrt n$ with even $n$, and with the value $0$ on ties, the left side of~\eqref{eq:main} is $n\binom n{n/2}^24^{-n}$, and this is smaller than~$\frac2\pi$. For odd $n$ there are no ties, and
+\[
+ \frac2\pi+\frac1{\pi n}<W(a)<\frac2\pi+\frac1{\pi(n-\frac12)} .
+\]
+So the order $\sum a_i^4=\frac1n$ in Theorem~\ref{thm:main} cannot be improved. These two classical facts follow from Wallis' product. All coefficients of degree one are equal to $p_j=\binom{2j}j4^{-j}$ with $j=\lfloor\frac n2\rfloor$, so $W(a)=np_j^2$. By $p_{j+1}=\frac{2j+1}{2j+2}p_j$, the numbers $(4j+1)p_j^2$ increase to $\frac4\pi$, and the numbers $\frac{(2j+1)^2}{4j+3}p_j^2$ decrease to $\frac1\pi$.
+
+\step{Relation to earlier work}
+Several parts of the proof have close relatives, above all in the work of Ky and Dang and of Eriksson. In~\cite[Supplement, Sections~III.3 and~III.4]{KD} and~\cite[Section~2]{Er2} the means $\E\abs{a\cdot x-t}$ and $\E\pos{a\cdot x-t}$ are expanded for sequences of vectors with small coefficients. The arguments there that the resonances form a discrete group, the approximation of $a$ by integer vectors, the local form of the product of cosines, the role of the parity, and the expansion as the mean of a periodic quadratic function of the rounding error cover Proposition~\ref{prop:lattice}, Lemma~\ref{lem:prod} and Proposition~\ref{prop:excess}(i) up to the form of the statements. If $\abs w$ is bounded from below, Proposition~\ref{prop:excess}(ii) can also be derived from that expansion. In~\cite[Supplement, Section~III.5]{KD} the expansion is used for \emph{upper} bounds on the coefficients of degree one. We give proofs in the form in which they have been formalized. A first resonance and integer layers are also used in~\cite{Er1}, for optimal codes. In~\cite[Lemmas~4 and~5]{Er3} the weight is bounded from below by two orthogonal projections, where the ties of the first form are broken by the second. Our inequality~\eqref{eq:tie} is this mechanism. For flat vectors, Fang and Wang~\cite[Appendix~B]{FW} show the effect of the parity: $\E\abs{a\cdot x}$ has a strict local minimum at an even and a strict local maximum at an odd number of equal coefficients. Rounding functions like~$s$, with a cosine as a bound, are used for different inequalities in the anonymous note~\cite[Theorem~3.1]{Anon} and by Ky~\cite[Section~10]{Ky}, who bounds the squared distance to the odd integers from below by polynomials in $\cos\pi y$. Turturean~\cite[Sections~4 and~5]{Tu} uses squared distances to the integers of either parity for an upper bound on the coefficients of degree one. Products of cosines are estimated in a similar way by Fang and Huang~\cite{FH}. As far as we know, what is new here is the inequality~\eqref{eq:idea3}, which compares the loss with the second direction, the gain near its cases of equality, and Theorems~\ref{thm:main} and~\ref{thm:threshold}.
+
+\step{Notation}
+We write $\abs v$ for the Euclidean norm, $\kappa=\sqrt{2/\pi}$, and $W(a)=\sum_i(\E\sgn(a\cdot x)x_i)^2$ for $a\in\R^n$. So $W(\rho a)=W(a)$ for $\rho>0$. Let $\dist y$ be the distance from $y$ to $\pi\Z$. The proof of Theorem~\ref{thm:main} is about sequences of vectors $a=a^{(m)}\in\R^{n_m}$ with $\max\abs{a_i}\to0$. We usually omit the index~$m$. The symbols $O(1)$, $o(1)$ and $\to$ refer to $m\to\infty$, and we often pass to a subsequence. If a statement with $o(1)$ is proved for all sequences of a certain kind, then it is uniform over the objects in it, since otherwise we could choose a bad sequence.
+
+\section{Preliminaries}
+
+\step{Projections}
+If $e_1,\dots,e_r\in\R^n$ are nonzero and pairwise orthogonal, then for every $f$ on the cube
+\begin{equation}\label{eq:bessel}
+ \sum_{i=1}^n(\E f(x)x_i)^2\ge\sum_{q=1}^r\frac{(\E f(x)\,e_q\cdot x)^2}{\abs{e_q}^2},
+\end{equation}
+by Bessel's inequality for the vector $(\E f(x)x_i)_i$. For $f=\sgn(a\cdot x)$, $r=1$ and $e_1=a$ this gives $W(a)\ge(\E\abs{a\cdot x})^2/\abs a^2$.
+
+\step{Cosines}
+We use the bounds
+\begin{equation}\label{eq:cos}
+\begin{aligned}
+ \abs{\cos y}&\le e^{-\dist y^2/2}\quad(y\in\R),&\qquad \cos y&\le e^{-y^2/2-y^4/12}\quad(\abs y\le\tfrac\pi2),\\
+ \cos y&\ge e^{-y^2/2-y^4/6}\quad(\abs y\le1).&&
+\end{aligned}
+\end{equation}
+They follow by integration from $y+\frac13y^3\le\tan y$ on $[0,\frac\pi2)$ and $\tan y\le y+\frac23y^3$ on $[0,1]$. For $b\in\R^n$ and $\gamma\in\R$ we have $\E\cos(b\cdot x+\gamma)=\cos\gamma\prod_i\cos b_i$. Together with $\abs y=\frac2\pi\int_0^\infty(1-\cos ty)t^{-2}dt$ this gives~\eqref{eq:idea1}. In the same way
+\begin{equation}\label{eq:gauss}
+ \kappa=\frac2\pi\int_0^\infty\bigl(1-e^{-t^2/2}\bigr)\frac{dt}{t^2}.
+\end{equation}
+
+\section{Szarek's inequality with stability}
+
+\begin{lemma}\label{lem:third}
+Let $S=v\cdot x$ with $\abs v=1$. Then $\E\abs S^3\le2\,\E\abs S$.
+\end{lemma}
+
+\begin{proof}
+Let $x^i$ be $x$ with the $i$-th sign changed. Then $S(x)-S(x^i)=2v_ix_i$, and
+\[
+ \abs{S(x)}-\abs{S(x^i)}\le\sgn(S(x))\bigl(S(x)-S(x^i)\bigr)=2\sgn(S(x))v_ix_i ,
+\]
+also if $S(x)=0$. The sum over $i$ is at most $2\abs{S(x)}$. We multiply by $S(x)^2$ and take the mean. The map $x\mapsto x^i$ preserves the measure, so
+\[
+ 2\,\E\abs S^3\ge\sum_i\E S(x)^2\bigl(\abs{S(x)}-\abs{S(x^i)}\bigr)=\E\abs{S(x)}\sum_i\bigl(S(x)^2-S(x^i)^2\bigr)=\E\abs S(4S^2-4),
+\]
+because $S(x)^2-S(x^i)^2=4S(x)v_ix_i-4v_i^2$. Hence $4\,\E\abs S^3-4\,\E\abs S\le2\,\E\abs S^3$.
+\end{proof}
+
+\begin{proposition}\label{prop:szarek}
+Let $S=v\cdot x$ with $\abs v=1$, and let $m=\E\abs S$. Then
+\begin{equation}\label{eq:szarek}
+ 0\le\E\abs S\bigl(\abs S-\sqrt2\bigr)^2\le4\Bigl(m-\frac1{\sqrt2}\Bigr).
+\end{equation}
+In particular $m\ge\frac1{\sqrt2}$. Moreover, for every $\eta>0$ there is a $c>0$, independent of $n$ and~$v$, such that $m\le\frac1{\sqrt2}+c$ implies $\abs{v_i^2-\frac12}\le\eta$ and $\abs{v_j^2-\frac12}\le\eta$ for some $i\ne j$.
+\end{proposition}
+
+\begin{proof}
+By Lemma~\ref{lem:third} the mean in~\eqref{eq:szarek} is $\E\abs S^3-2\sqrt2\,\E S^2+2m\le4m-2\sqrt2$. For the second part let $e=m-\frac1{\sqrt2}$ and $q=\sum v_i^4$. We have $\E S^4=3-2q$ and $\E S^6\le15$. The Cauchy--Schwarz inequality for $S^4-2S^2=\abs S^{1/2}(\abs S-\sqrt2)\cdot\abs S^{3/2}(\abs S+\sqrt2)$ gives
+\[
+ (1-2q)^2\le4e\,\E\abs S^3(\abs S+\sqrt2)^2\le4e\,\E(S^6+3S^4+2S^2)\le104\,e .
+\]
+So $q$ is close to $\frac12$ if $e$ is small. Let $v_1^2$ be the largest and $v_2^2$ the second largest of the~$v_i^2$. Then $v_1^2\ge q$, and $\abs{v_1}=\abs{\E Sx_1}\le m$. So $v_1^2$ is close to~$\frac12$. Finally $v_2^2(1-v_1^2)\ge\sum_{i\ge2}v_i^4=q-v_1^4$ is close to~$\frac14$, so that $v_2^2$ is close to~$\frac12$.
+\end{proof}
+
+The bound $m\ge\frac1{\sqrt2}$ is Szarek's theorem~\cite{Sz}, and stability was first proved by De, Diakonikolas and Servedio~\cite{DDS}; the best constant in the linear form of stability is due to Xie~\cite{Xie}, with another proof by Eriksson~\cite[Theorem~3]{Er3}. Lemma~\ref{lem:third} is not new either. It is proved by Tang and Tkocz~\cite[Section~3]{TT}, by majorization, and again in~\cite[Section~5.1]{TT} by an identity from~\cite{BMNO}. In~\cite[Section~5.2]{TT} Szarek's inequality is derived from it by H\"older's inequality. The proof above is a variant of the argument of Lata\l a and Oleszkiewicz~\cite{LO}, who used the same pointwise inequality for the sum over~$i$ with $\abs S$ in place of~$S^2$. We need two more consequences. We write $u=\pm e_i\pm e_j$ for a vector with two nonzero entries $\pm1$ and call it a \emph{pair}.
+
+\begin{lemma}\label{lem:cond}
+Let $\abs v=1$.
+\begin{enumerate}
+\item If $u$ is a pair and $v\cdot u=0$, then $\E\abs{v\cdot x}\one_{u\cdot x=0}\ge\frac1{2\sqrt2}$.
+\item If $A$ is a set of at least $4$ coordinates and $\nu\in\{-1,1\}$, then $\E\abs{v\cdot x}\one_{\prod_{i\in A}x_i=\nu}\ge\frac15$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) Let $u=\pm e_i\pm e_j$. The event has probability~$\frac12$. Given the event, $x_j$ is determined by~$x_i$, and since $v\cdot u=0$, we get $v_ix_i+v_jx_j=2v_ix_i$. So $v\cdot x$ is a Rademacher sum with coefficients of square sum $1+2v_i^2\ge1$, and Proposition~\ref{prop:szarek} applies.
+
+(ii) We have $\abs y\ge\frac35y^2-\frac4{125}y^4$, because the difference is $\frac4{125}\abs y(\abs y-\frac52)^2(\abs y+5)$. Since $\abs A\ge4$, the function $(v\cdot x)^2$ is orthogonal to $\prod_{i\in A}x_i$. So its integral over the event is~$\frac12$, and that of $(v\cdot x)^4$ is at most~$3$. This gives $\frac3{10}-\frac{12}{125}>\frac15$.
+\end{proof}
+
+\section{Either no resonance or exactly one}
+
+Let $\abs a=1$ and $\beta=\sum a_i^4$. For real $t$ let
+\[
+ D(t)=D_a(t)=\Bigl(\sum_i\dist{ta_i}^2\Bigr)^{1/2}
+\]
+be the distance from $ta$ to $\pi\Z^n$. By~\eqref{eq:cos},
+\begin{equation}\label{eq:prodD}
+ \Bigl|\prod_i\cos(ta_i)\Bigr|\le e^{-D(t)^2/2}.
+\end{equation}
+The function $D$ is even, continuous and subadditive, and $D(t)=\abs t$ if $\abs t\max\abs{a_i}\le\frac\pi2$.
+
+\begin{lemma}\label{lem:first}
+Let $\max\abs{a_i}\le\delta$, $t\ge\frac1\delta$ and $D(t)\le R$ with $2R\delta\le1$. Then $t^2\beta\ge1$.
+\end{lemma}
+
+\begin{proof}
+Let $M$ be the set of all $i$ with $t\abs{a_i}>\frac\pi2$. For $i\notin M$ we have $\dist{ta_i}=t\abs{a_i}$, and therefore $\sum_{i\notin M}a_i^2\le R^2t^{-2}\le R^2\delta^2\le\frac14$. So $\beta\ge(\frac\pi{2t})^2\sum_{i\in M}a_i^2\ge\frac{3\pi^2}{16t^2}>\frac1{t^2}$.
+\end{proof}
+
+\begin{lemma}\label{lem:tail}
+Let $c>0$. Then $\int_T^{T+l}e^{-cD(t)^2}dt\le\sqrt{\pi/c}\,(1+l\sqrt\beta)$ for all real $T$ and $l\ge0$, and
+\[
+ \int_T^\infty e^{-cD(t)^2}\frac{dt}{t^2}\le\sqrt{\frac\pi c}\Bigl(\frac1{T^2}+\frac{2\sqrt\beta}T\Bigr)\qquad(T>0).
+\]
+\end{lemma}
+
+\begin{proof}
+We may drop zero coefficients. By Jensen's inequality with the weights $a_i^2$,
+\[
+ e^{-cD(t)^2}\le\sum_ia_i^2\,e^{-c\dist{ta_i}^2/a_i^2}.
+\]
+The $i$-th exponential on the right has the period $\pi/\abs{a_i}$, and its integral over a period is at most $\int_{\R}e^{-ct^2}dt=\sqrt{\pi/c}$. An interval of length $l$ is covered by at most $1+l\abs{a_i}$ periods. This gives the first bound, since $\sum\abs{a_i}^3\le\sqrt\beta$ by Cauchy--Schwarz. The second one follows by partial integration.
+\end{proof}
+
+\begin{proposition}\label{prop:caseA}
+Let $a$ run through a sequence of unit vectors with $\delta=\max\abs{a_i}\to0$. Suppose that for all $R$ and $M$, if $m$ is large, $D(t)\ge R$ for all $t\ge\frac1\delta$ with $\sqrt\beta\,t\le M$. Then
+\[
+ \E\abs{a\cdot x}\ge\kappa\bigl(1+\tfrac1{12}\beta-o(\beta)\bigr).
+\]
+\end{proposition}
+
+\begin{proof}
+Let $G(t)=e^{-t^2/2}$ and $\varphi(t)=\prod\cos(ta_i)$. By~\eqref{eq:idea1} and~\eqref{eq:gauss}, $\E\abs{a\cdot x}-\kappa=\frac2\pi\int_0^\infty(G-\varphi)t^{-2}dt$. For $0<t\le\frac1\delta$ we get from~\eqref{eq:cos}
+\begin{equation}\label{eq:quartic}
+ G-\varphi\ge G\bigl(1-e^{-\beta t^4/12}\bigr)\ge G\Bigl(\frac{\beta t^4}{12}-\frac{\beta^2t^8}{288}\Bigr).
+\end{equation}
+Since $\delta^4\le\beta\le\delta^2$ and $\frac2\pi\int_0^\infty t^2G\,dt=\kappa$, this part contributes at least $\frac1{12}\kappa\beta-o(\beta)$. For $t>\frac1\delta$ we use $G-\varphi\ge-e^{-D^2/2}$. It remains to show that $\int_{1/\delta}^\infty e^{-D^2/2}t^{-2}dt=o(\beta)$. We fix $R$ and $M\ge1$.
+\begin{itemize}
+\item If $\frac1\delta\le t\le\frac1{2\sqrt\beta}$, then $D(t)>\frac1{2\delta}$ by Lemma~\ref{lem:first}. This part is at most $\delta e^{-1/(8\delta^2)}=o(\beta)$.
+\item If $\frac1{2\sqrt\beta}\le t\le\frac M{\sqrt\beta}$, then $D(t)\ge R$ and $e^{-D^2/2}\le e^{-R^2/4}e^{-D^2/4}$. By Lemma~\ref{lem:tail} this part is $O(e^{-R^2/4}\beta)$.
+\item The part with $t\ge\frac M{\sqrt\beta}$ is $O(\beta/M)$ by Lemma~\ref{lem:tail}.
+\end{itemize}
+The constants do not depend on $R$ and~$M$, which are arbitrary.
+\end{proof}
+
+We now describe what happens if the hypothesis of Proposition~\ref{prop:caseA} fails.
+
+\begin{definition}\label{def:lattice}
+A sequence of integer vectors $k=k^{(m)}$ is called \emph{resonant} if there is a constant $B$ such that, with $N=\abs k^2$ and $D_k(u)=(\sum_i\dist{uk_i}^2)^{1/2}$,
+\begin{enumerate}
+\item $N\to\infty$, and $\sum k_i^4\le BN$ for large~$m$;
+\item the parity of $\sum k_i$ does not depend on~$m$;
+\item for every $R$ there is a $C$ such that for large $m$ every $u\in[0,\pi]$ with $D_k(u)\le R$ satisfies $\min(u,\pi-u)\le C/\sN$.
+\end{enumerate}
+We call the sequence \emph{even} or \emph{odd} according to the parity in~(ii), and we put $\theta=\frac1N\sum k_i^4$.
+\end{definition}
+
+The function $D_k$ has the period~$\pi$. So (iii) says that $k$ has no resonance other than the trivial one. The numbers $k\cdot x$ all have the parity in~(ii). Since the $k_i$ are integers, $1\le\theta\le B$. By~(i) we also have $\max\abs{k_i}=O(N^{1/4})$.
+
+\begin{proposition}\label{prop:lattice}
+Let $a$ run through a sequence of unit vectors with $\max\abs{a_i}\to0$. If the conclusion of Proposition~\ref{prop:caseA} fails, then after passing to a subsequence there are $\rho>0$, a resonant sequence $k$, and vectors $w$ with
+\begin{equation}\label{eq:lattice}
+ a=\rho(k+w),\qquad\abs{w_i}\le\tfrac12,\qquad\abs w=O(1),\qquad w\cdot(k+w)=0,\qquad\beta N=O(1).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Let $\delta=\max\abs{a_i}$. By Proposition~\ref{prop:caseA} there are constants $R$, $M$ and, for infinitely many $m$, times $t\ge\frac1\delta$ with $D(t)\le R$ and $\sqrt\beta\,t\le M$. We pass to these~$m$.
+
+\emph{Step 1.} We call such a sequence $t$ \emph{separating} if for every $R'$ there is a $C$ such that for large $m$ every $u\in[0,t]$ with $D(u)\le R'$ satisfies $u\le C$ or $t-u\le C$. We claim that on a subsequence there is a separating sequence, with other constants $R$ and~$M$. We may assume that $M$ is an integer, and we use induction on~$M$. If $t$ is not separating, then for some $R'$ there are, on a subsequence, $u\in[0,t]$ with $D(u)\le R'$, $u\to\infty$ and $t-u\to\infty$. Also $D(t-u)\le R+R'$. Since $D(y)=\abs y$ for $\abs y\le\frac1\delta$, both $u$ and $t-u$ are larger than $\frac1\delta$ for large~$m$. So Lemma~\ref{lem:first} gives $\sqrt\beta\,u\ge1$ and $\sqrt\beta\,(t-u)\ge1$. Hence $\sqrt\beta\,u\le M-1$, and we continue with $u$ in place of~$t$. This ends, because $\sqrt\beta\,t\ge1$ for large $m$, again by Lemma~\ref{lem:first}.
+
+\emph{Step 2.} Let $t$ be separating with $D(t)\le R$. Let $t_0$ be a minimum of $D$ on the interval of all $y$ with $\abs{y-t}\le2R+1$. Then $D(t_0)\le R$ and $D(t_0-t)\le2R$. For large $m$ this means $\abs{t_0-t}\le2R$, so $t_0$ is an interior point. Let $k_i$ be an integer nearest to $t_0a_i/\pi$, and let $\rho=\pi/t_0$ and $w=a/\rho-k$. The function $y\mapsto\abs{ya-\pi k}^2$ is at least $D(y)^2$, with equality at~$t_0$. So its derivative vanishes at~$t_0$, that is, $a\cdot w=0$. Moreover $\abs w=D(t_0)/\pi$. Since $k=(k+w)-w$ and $w\cdot(k+w)=0$, we have $N=\rho^{-2}+\abs w^2\to\infty$, and $\beta N=O(1)$ because $\sqrt\beta\,t_0=O(1)$. If $k_i\ne0$, then $\abs{k_i}\le2\abs{k_i+w_i}$. Therefore $\sum k_i^4\le16\rho^{-4}\beta=O(\rho^{-2})=O(N)$. This proves~\eqref{eq:lattice} and~(i), and (ii) holds on a subsequence.
+
+It remains to prove (iii). Let $u\in[0,\pi]$ and $D_k(u)\le R'$. For $y=u/\rho\in[0,t_0]$ we have $ya=uk+uw$, and so $D(y)\le R'+\pi\abs w=O(1)$. Since $t$ is separating and $\abs{t-t_0}=O(1)$, it follows that $\min(y,t_0-y)=O(1)$, and hence $\min(u,\pi-u)=O(\rho)=O(1/\sN)$.
+\end{proof}
+
+\section{The integer form}\label{sec:integer}
+
+In this section $k$ is a resonant sequence with $N$, $B$ and $\theta$ as in Definition~\ref{def:lattice}. We write
+\[
+ K=k\cdot x,\qquad q=\max\abs{k_i}=O(N^{1/4}),\qquad\psi(u)=\prod_i\cos(uk_i),\qquad G_N(u)=e^{-Nu^2/2}.
+\]
+Then $\abs\psi\le e^{-D_k^2/2}$ as in~\eqref{eq:prodD}. Let $J$ be the set of all integers with the parity of~$K$.
+
+\begin{lemma}\label{lem:int}
+Let $c>0$.
+\begin{enumerate}
+\item For large $m$, $\sN\int_0^\pi e^{-cD_k(u)^2}du\le\sqrt{\pi B/c}$.
+\item For every $\varepsilon>0$ there is a $C$ such that for large $m$ the part of $\sN\int_0^\pi e^{-cD_k^2}du$ over all $u$ with $\min(u,\pi-u)\ge C/\sN$ is at most~$\varepsilon$.
+\item $\sN\int_{1/q}^{\pi/2}e^{-cD_k(u)^2}u^{-2}du\to0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) By Jensen's inequality with the weights $k_i^2/N$, the integrand is at most
+\[ \sum_i\frac{k_i^2}N\exp\bigl(-cN\dist{uk_i}^2/k_i^2\bigr). \]
+For $k_i\ne0$ the substitution $u\mapsto k_iu$ preserves integrals of $\pi$-periodic functions over a period. So the $i$-th integral is at most $\int_\R e^{-cNu^2/k_i^2}du=\abs{k_i}\sqrt{\pi/(cN)}$. The claim follows from $\sum\abs{k_i}^3\le(\sum k_i^2\sum k_i^4)^{1/2}\le\sqrt B\,N$.
+
+(ii) By (i) with $\frac c2$, the part with $D_k\ge R$ is at most $e^{-cR^2/2}\sqrt{2\pi B/c}$. We choose $R$ such that this is at most~$\varepsilon$, and then $C$ larger than the constant in Definition~\ref{def:lattice}(iii).
+
+(iii) Let $u\ge\frac1q$. We apply Lemma~\ref{lem:first} to the unit vector $k/\sN$ and $t=u\sN$, with $\delta=q/\sN$. If $D_k(u)\le\sN/(2q)$, it gives $u^2\ge1/B$. By (ii) the integral over these $u$ is $o(N^{-1/2})$. Otherwise $D_k(u)^2\ge\frac N{4q^2}$, which is at least a constant times $\sN$, while $u^{-2}\le q^2$.
+\end{proof}
+
+\begin{lemma}\label{lem:prod}
+Let $\alpha$ and $b$ run through sequences of vectors with $\abs\alpha,\abs b=O(1)$, $\max\abs{\alpha_i}\to0$ and $\alpha\cdot b\to0$. Then
+\[
+ \prod_i\cos(\alpha_i+b_i)-e^{-\abs\alpha^2/2}\prod_i\cos b_i\to0 .
+\]
+\end{lemma}
+
+\begin{proof}
+Let $\mu=\max\abs{\alpha_i}\le1$. If $\abs{b_i}\le\frac12$, let $q_i=\cos(b_i)\,e^{-\alpha_i^2/2-\alpha_ib_i}$. Then $0\le q_i\le1$, and by Taylor's formula $\cos(\alpha_i+b_i)-q_i=O(\mu(\alpha_i^2+b_i^2))$. If $\abs{b_i}>\frac12$, let $q_i=\cos(b_i)\,e^{-\alpha_i^2/2}$. Then $\cos(\alpha_i+b_i)-q_i=O(\mu)=O(\mu b_i^2)$. As all factors have absolute value at most~$1$, the products differ by $O(\mu(\abs\alpha^2+\abs b^2))$. Finally $\prod q_i=e^{-\abs\alpha^2/2-\sigma}\prod\cos b_i$, where $\sigma$ is the sum of all $\alpha_ib_i$ with $\abs{b_i}\le\frac12$. The other terms of $\alpha\cdot b$ have a sum of absolute value at most $2\mu\abs b^2$, so that $\sigma\to0$.
+\end{proof}
+
+For $b=0$ and $\alpha=uk$ the lemma says that $\psi=G_N+o(1)$ uniformly for $\abs u\le C/\sN$. With Lemma~\ref{lem:int}(ii) it follows that for every continuous function $h$ on $[0,\frac\pi2]$ with $h(u)-h(0)=O(u^2)$
+\begin{equation}\label{eq:conc}
+ \sN\int_0^{\pi/2}\psi(u)h(u)\,du\to h(0)\sqrt{\tfrac\pi2}.
+\end{equation}
+
+\begin{lemma}\label{lem:moment}
+Let $e_0=\frac13$ if $k$ is even and $e_0=-\frac16$ if $k$ is odd. Then
+\[
+ \E\abs K\ge\frac\kappa{\sN}\Bigl(N+\frac\theta{12}-e_0-o(1)\Bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+For integers $j$ we have $\abs j=\frac1\pi\int_0^\pi\frac{1-\cos ju}{1-\cos u}du$. We add the values of the integrand at $u$ and $\pi-u$ and take the mean over~$x$. This gives
+\[
+ \E\abs K=\frac2\pi\int_0^{\pi/2}\frac{1-\psi(u)g(u)}{\sin^2u}du,\qquad g=1\ (k\text{ even}),\quad g(u)=\cos u\ (k\text{ odd}).
+\]
+Let $\frac1{\sin^2u}=\frac1{u^2}+h(u)$. Then $h(u)=\frac13+O(u^2)$ and $\int_0^{\pi/2}h=\frac2\pi$. So the integral is
+\begin{equation}\label{eq:pieces}
+ \int_0^{\pi/2}\frac{1-G_N}{u^2}du+\int_0^{\pi/2}\frac{G_N-\psi}{u^2}du+\frac2\pi-\int_0^{\pi/2}\psi h\,du+\Bigl[\int_0^{\pi/2}\frac{\psi(u)}{1+\cos u}du\Bigr],
+\end{equation}
+where the term in brackets is present only if $k$ is odd. By~\eqref{eq:gauss} the first integral is at least $\sqrt{\pi N/2}-\frac2\pi$. In the second one we first consider $u\le\frac1q$. There $\abs{uk_i}\le1$, and as in~\eqref{eq:quartic} the integrand is at least $G_N(\frac1{12}\theta Nu^2-\frac1{288}\theta^2N^2u^6)$. Its integral is $\frac\theta{12}\sqrt{\pi/(2N)}-o(N^{-1/2})$, since $q^2=o(N)$. The part with $u\ge\frac1q$ is at least $-o(N^{-1/2})$ by Lemma~\ref{lem:int}(iii). By~\eqref{eq:conc} the last two integrals in~\eqref{eq:pieces} are $\frac13\sqrt{\pi/(2N)}$ and $\frac12\sqrt{\pi/(2N)}$, up to $o(N^{-1/2})$. Now multiply the sum by $\frac2\pi$ and use $\frac2\pi\sqrt{\frac\pi2}=\kappa$.
+\end{proof}
+
+\begin{lemma}\label{lem:sign}
+Let $v$ run through a sequence of vectors with $\abs v\le1$ and $v\cdot k=o(\sN)$. Then
+\[
+ \sN\,\E\sgn(K)\,v\cdot x=\kappa\,v\cdot k+o(1).
+\]
+\end{lemma}
+
+\begin{proof}
+For integers $j$ we have $\sgn j=\frac1\pi\int_0^\pi\sin(ju)\cot\frac u2\,du$. As before this gives
+\[
+ \E\sgn(K)\,v\cdot x=\frac2\pi\int_0^{\pi/2}Q(u)g_1(u)du,\qquad Q(u)=\sum_iv_i\sin(uk_i)\prod_{l\ne i}\cos(uk_l),
+\]
+with $g_1=\cot u$ if $k$ is even and $g_1=\frac1{\sin u}$ if $k$ is odd. In both cases $g_1(u)=\frac1u+O(u)$. Since $\abs{\sin y}\le\dist y$, we have $\abs Q\le e^{\pi^2/8}D_ke^{-D_k^2/2}=O(e^{-D_k^2/4})$ by Cauchy--Schwarz. By Lemma~\ref{lem:int}(iii) the part of the integral with $u\ge\frac1q$ is $o(N^{-1/2})$. For $u\le\frac1q$ we have $Q=\psi\sum v_i\tan(uk_i)$. Here $\abs{\tan y-y}\le\abs y^3$ for $\abs y\le1$, and $\sum\abs{v_i}\abs{k_i}^3\le q(\sum k_i^4)^{1/2}=O(q\sN)$. Hence $Q=\psi\,(u\,v\cdot k+O(u^3q\sN))$. Since $0\le\psi\le G_N$, the second term contributes $O(q\sN\,N^{-3/2})=o(N^{-1/2})$. In the first one we replace $\psi$ by~$G_N$, $ug_1(u)$ by~$1$, and $\frac1q$ by~$\infty$. As $0\le G_N-\psi\le\frac16\theta Nu^4G_N$, this changes the integral of $\psi ug_1$ by $O(q^2N^{-3/2})=O(N^{-1})$. What remains is $\frac2\pi\,v\cdot k\sqrt{\pi/(2N)}$, and $v\cdot k\,O(N^{-1})=o(N^{-1/2})$.
+\end{proof}
+
+\begin{lemma}\label{lem:exp}
+There is a constant $C$ that depends only on $B$ such that for large $m$ and all $v$ with $\abs v\le1$
+\[
+ \sN\,\E e^{\abs{v\cdot x}}\one_{K=j}\le C\quad(j\in\Z),\qquad\sN\,\E\frac{e^{\abs{v\cdot x}}}{1+K^2}\le C .
+\]
+\end{lemma}
+
+\begin{proof}
+We have $\one_{K=j}=\frac1\pi\int_0^\pi\cos((K-j)u)du$. So $\E e^{v\cdot x}\one_{K=j}\le\frac1\pi\int_0^\pi\abs{\E e^{v\cdot x+iuK}}du$, and
+\[
+ \abs{\E e^{v\cdot x+iuK}}^2=\prod_i\bigl(\cos^2(uk_i)+\sinh^2v_i\bigr)\le\exp\Bigl(\sum_i\sinh^2v_i-\sum_i\sin^2(uk_i)\Bigr)\le e^{3-4D_k(u)^2/\pi^2},
+\]
+because $\sinh^2y\le3y^2$ for $\abs y\le1$ and $\sin^2y\ge\frac4{\pi^2}\dist y^2$. Now use Lemma~\ref{lem:int}(i), and the same for~$-v$. The second bound follows by summation over~$j$.
+\end{proof}
+
+The next lemma says that the slice $\{K=j\}$ and the whole cube look the same for linear functions almost orthogonal to~$k$.
+
+\begin{lemma}\label{lem:slice}
+Let $v$ be a sequence of vectors with $\abs v\le1$ and $v\cdot k=o(\sN)$. Let $j\in J$ with $j=o(\sN)$, and let $\gamma=O(1)$ be real. Let $F$ be functions on the cube that depend only on the signs $x_i$ with $i\in A$, where $\abs A=O(1)$ and $\abs F\le1$. Then for each of the functions $g(y)=1$, $g(y)=y$ and $g(y)=\abs y$
+\[
+ \sN\,\E g(v\cdot x+\gamma)F(x)\one_{K=j}=\kappa\,\E g(v\cdot x+\gamma)F(x)+o(1).
+\]
+\end{lemma}
+
+\begin{proof}
+For a function $h$ on the cube let $T(h)=\sN\,\E hF\one_{K=j}-\kappa\,\E hF$. We have to show that $T(g(v\cdot x+\gamma))\to0$.
+
+First let $F=1$, and let $b$ be a bounded sequence of vectors with $b\cdot k=o(\sN)$. Since $K-j$ is even,
+\[
+ \E\cos(b\cdot x+\gamma)\one_{K=j}=\frac1\pi\int_{-\pi/2}^{\pi/2}\cos(\gamma-ju)\prod_i\cos(uk_i+b_i)\,du .
+\]
+The product is at most $e^{\abs b^2/2}e^{-D_k(u)^2/4}$ in absolute value. So by Lemma~\ref{lem:int}(ii) only $\abs u\le C/\sN$ matters, up to an error $\varepsilon/\sN$. There we can use Lemma~\ref{lem:prod} with $\alpha=uk$, and $ju\to0$. The integral becomes $\cos\gamma\prod\cos b_i\sqrt{2\pi/N}$, up to $o(N^{-1/2})$. Since $\frac1\pi\sqrt{2\pi}=\kappa$, we obtain
+\begin{equation}\label{eq:Tcos}
+ T(\cos(b\cdot x+\gamma))\to0 .
+\end{equation}
+Every function $F$ as in the lemma is a combination of products $\prod_{i\in A'}x_i$ with $A'\subseteq A$, with a bounded number of bounded coefficients. For such a product
+\[
+ \cos(b\cdot x+\gamma)\prod_{i\in A'}x_i=\cos\Bigl(b\cdot x+\gamma+\frac\pi2\sum_{i\in A'}x_i-\frac\pi2\abs{A'}\Bigr).
+\]
+This has the same form with a new vector $b$, whose product with $k$ is still $o(\sN)$ because $q=o(\sN)$. So~\eqref{eq:Tcos} holds for all~$F$. In particular this proves the lemma for $g=1$.
+
+By Lemma~\ref{lem:exp}, $\abs{T(h)}\le Cr$ if $\abs h\le r(1+(v\cdot x)^2)$. Let $Y=v\cdot x+\gamma$. We have $T(\abs Y)=\frac2\pi\int_0^\infty T(1-\cos tY)t^{-2}dt$. Here the integrand tends to $0$ for each~$t$, and it is dominated by a constant times $\min(1,t^2)t^{-2}$. So $T(\abs Y)\to0$. Finally $\abs{y-\frac12(\abs{y+R}-\abs{y-R})}\le y^2/R$ for $R>0$. So $\limsup\abs{T(Y)}=O(1/R)$ for every~$R$, and $T(Y)\to0$.
+\end{proof}
+
+\section{The excess in terms of the rounding error}
+
+For $y\in\R$ let $s(y)$ be the distance from $y$ to the nearest integer that is not in~$J$, and let
+\begin{equation}\label{eq:H}
+ H(y)=\abs y\,\one_{0\in J}+\sum_{j\in J,\,j>0}2\pos{\abs y-j}.
+\end{equation}
+Then
+\begin{equation}\label{eq:Hs}
+ 2H(y)=y^2+1-s(y)^2\quad(k\text{ even}),\qquad2H(y)=y^2-s(y)^2\quad(k\text{ odd}).
+\end{equation}
+Indeed both sides are continuous and vanish at $y=0$, and on the open interval of all points for which $o$ is the only nearest integer not in~$J$ both have the slope~$2o$. If $k$ is even, then $\abs y\le H(y)\le\abs y+y^2$. For $w\in\R^n$ and $V=w\cdot x$, with $w\ne0$ if $k$ is even, let
+\begin{equation}\label{eq:Delta}
+ \Delta(w)=\frac12-\E s(V)^2+\Bigl[\frac{\pos{\E H(V)-\abs w^2}^2}{\abs w^2}\Bigr],
+\end{equation}
+where the term in brackets is present only if $k$ is even.
+
+\begin{proposition}\label{prop:excess}
+Let $k$ be a resonant sequence, let $w$ be a bounded sequence of vectors, and let $V=w\cdot x$. An error $o(\sN\abs w)$ or $o(\abs w)$ is one whose absolute value is at most $\varepsilon\sN\abs w$ or $\varepsilon\abs w$ for every $\varepsilon>0$ and large~$m$.
+\begin{enumerate}
+\item If $w\cdot k=o(\sN\abs w)$, then
+\[
+ \frac{(\E\abs{(k+w)\cdot x})^2}{\abs{k+w}^2}\ge\frac2\pi\Bigl(1+\frac1N\Bigl(\frac\theta6+\frac13-\E s(V)^2-o(1)\Bigr)\Bigr).
+\]
+\item Let $k$ be even and $w\cdot(k+w)=0$. If $f$ has values in $[-1,1]$ and $f(x)\,(k+w)\cdot x=\abs{(k+w)\cdot x}$ for all $x$, then
+\[
+ \sN\,\E fV\ge\kappa\bigl(\E H(V)-\abs w^2-o(\abs w)\bigr).
+\]
+\item If $w\cdot(k+w)=0$, and $w\ne0$ if $k$ is even, then
+\[
+ W(k+w)\ge\frac2\pi\Bigl(1+\frac1N\Bigl(\frac{\theta-1}6+\Delta(w)-o(1)\Bigr)\Bigr).
+\]
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) For an integer $j\ne0$ we have $\abs{j+y}=\abs j+\sgn(j)y+2\pos{-\sgn(j)y-\abs j}$. Hence
+\begin{equation}\label{eq:pointwise}
+ \abs{K+V}=\abs K+\sgn(K)V+\sum_{j\in J}\one_{K=j}q_j(V),\qquad q_0(y)=\abs y,\quad q_j(y)=2\pos{-\sgn(j)y-\abs j}\ge0 .
+\end{equation}
+As $V$ is symmetric, $\sum_{j\in J}\E q_j(V)=\E H(V)$. We keep only the terms with $\abs j\le L$. The others contribute at most $\E V^2\one_{\abs V>L}=O(L^{-2})$ to $\E H(V)$, by~\eqref{eq:Hs} and since $\E V^4\le3\abs w^4$. Because of $2\pos y=\abs y+y$, Lemma~\ref{lem:slice} applies to $q_j(V)$, with $v=w/S$ for a bound $S\ge1$ of~$\abs w$. Together with Lemmas~\ref{lem:moment} and~\ref{lem:sign} we obtain
+\[
+ \sN\,\E\abs{K+V}\ge\kappa\,(N+w\cdot k+P-o(1)),\qquad P=\frac\theta{12}-e_0+\E H(V).
+\]
+We square this and divide by $N\abs{k+w}^2=N(N+2w\cdot k+\abs w^2)$. The terms that are linear in $w\cdot k$ cancel, and $(w\cdot k)^2=o(N)$. The result is $\kappa^2(1+\frac1N(2P-\abs w^2-o(1)))$. By~\eqref{eq:Hs} and $\E V^2=\abs w^2$, we have $2P-\abs w^2=\frac\theta6+\frac13-\E s(V)^2$ in both cases.
+
+(ii) If $w=0$, both sides are~$0$, so let $w\ne0$. Since $fK\le\abs K$, we have $\E fV\ge\E\abs{K+V}-\E\abs K$. Here $w\cdot k=-\abs w^2$. By Lemma~\ref{lem:sign} with $v=w/\abs w$, $\sN\,\E\sgn(K)V=-\kappa\abs w^2+o(\abs w)$. We may assume that $\abs w$ is bounded from below or tends to~$0$. In the first case we add the other terms in~\eqref{eq:pointwise} as before. In the second case we keep only the term with $j=0$. By Lemma~\ref{lem:slice} it contributes $\kappa\,\E\abs V+o(\abs w)$, and $0\le\E H(V)-\E\abs V\le\abs w^2=o(\abs w)$.
+
+(iii) Let $f=\sgn((k+w)\cdot x)$. If $k$ is odd, (iii) follows from~(i). If $k$ is even, we use~\eqref{eq:bessel} for the orthogonal vectors $k+w$ and~$w$. The first term is estimated in~(i) and the second one in~(ii). Note that $\E H(V)-\abs w^2=O(\abs w)$, so that the error in~(ii) changes $\pos{\E H(V)-\abs w^2}^2/\abs w^2$ by~$o(1)$.
+\end{proof}
+
+\section{Szarek's inequality for rounding errors}
+
+This section is about one vector $w\in\R^n$. There are no limits. We write $V=w\cdot x$ and
+\[
+ c_1=\prod_i\cos(\pi w_i),\qquad c_2=\prod_i\cos(2\pi w_i),\qquad z=\sum_i\min\bigl(\sin^2\pi w_i,\cos^2\pi w_i\bigr).
+\]
+The functions $s$, $H$ and $\Delta$ depend on the parity, and we say \emph{even case} and \emph{odd case}.
+
+\begin{proposition}\label{prop:round}
+\begin{enumerate}
+\item In the even case, if $0<\abs w^2\le\frac12$, then
+\[
+ \Delta(w)=\frac{(\E H(V))^2}{\abs w^2}-\frac12\ge\frac{(\E\abs V)^2}{\abs w^2}-\frac12\ge0 .
+\]
+\item In the odd case $\Delta(w)=\frac12-\E s(V)^2\ge\frac12c_1+\frac1{14}(1-c_2)$. If $\abs{w_i}\le\frac12$ for all $i$, then this is nonnegative.
+\item In the even case, if $\abs w^2\ge\frac12$ and $\abs{w_i}\le\frac12$ for all $i$, then
+\[
+ \Delta(w)\ge\tfrac12-\E s(V)^2\ge\tfrac1{14}(1-c_2)-\tfrac12c_1\ge\min(0.0004,\,0.01\,z)\ge0 .
+\]
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) Let $h=\E H(V)$ and $\sigma=\abs w\le\frac1{\sqrt2}$. By~\eqref{eq:Hs}, $\E s(V)^2=\sigma^2+1-2h$. By Szarek's inequality $h\ge\E\abs V\ge\sigma/\sqrt2\ge\sigma^2$. So
+\[
+ \Delta(w)=2h-\sigma^2-\tfrac12+\frac{(h-\sigma^2)^2}{\sigma^2}=\frac{h^2}{\sigma^2}-\frac12 .
+\]
+
+(ii) and (iii). We first show that
+\begin{equation}\label{eq:majorant}
+ y^2\le\tfrac12(1-\cos\pi y)-\tfrac17\sin^2\pi y\qquad(\abs y\le1).
+\end{equation}
+With $\varphi=\pi\abs y$ the difference of the two sides is $F(\varphi)=\frac37-\frac12\cos\varphi+\frac1{14}\cos2\varphi-\varphi^2/\pi^2$. We have $F(0)=F'(0)=F(\pi)=0$. The second derivative $F''=\frac12\cos\varphi-\frac27\cos2\varphi-\frac2{\pi^2}$ is a concave quadratic polynomial in $\cos\varphi$. It is positive at $\cos\varphi=1$ and negative at $\cos\varphi=-1$. So $F''$ is first positive and then negative on $[0,\pi]$. In the first part $F$ increases from~$0$. In the second part $F$ is concave and ends with the value~$0$. Hence $F\ge0$.
+
+The difference $y$ of $V$ and the nearest integer not in $J$ has absolute value $s(V)\le1$. In the odd case $\cos\pi y=\cos\pi V$, and in the even case $\cos\pi y=-\cos\pi V$. Since $\E\cos\pi V=c_1$ and $\E\sin^2\pi V=\frac12(1-c_2)$, we get
+\[
+ \E s(V)^2\le\tfrac12\mp\tfrac12c_1-\tfrac1{14}(1-c_2),
+\]
+with the upper sign in the odd case. This is (ii) and the second inequality in~(iii).
+
+Now let $\abs w^2\ge\frac12$ and $\abs{w_i}\le\frac12$. Then $0\le c_1\le e^{-\pi^2\abs w^2/2}\le e^{-\pi^2/4}<0.0849$ by~\eqref{eq:cos}. If $c_2\le0.4$, then $\frac1{14}(1-c_2)-\frac12c_1\ge\frac{0.6}{14}-0.04245>0.0004$.
+
+Let $c_2>0.4$. Since $\abs{\cos2\pi w_i}=1-2\min(\sin^2\pi w_i,\cos^2\pi w_i)$, we have $c_2\le e^{-2z}$. So $z<\frac12$, and $1-c_2\ge1-e^{-2z}\ge1.2z$. It suffices to show that $c_1\le0.15z$, because $\frac{1.2}{14}-\frac{0.15}2>0.01$. We call $i$ \emph{big} if $\sin^2\pi w_i>\frac12$, that is, $\abs{w_i}>\frac14$. For the other~$i$ we have $\sin^2\pi w_i\ge8w_i^2$, because $\frac{\sin y}y$ decreases on $[0,\frac\pi4]$. So the sum of $w_i^2$ over these $i$ is at most $\frac18z\le\frac1{16}$. As $w_i^2\le\frac14$ for all $i$ and $\abs w^2\ge\frac12$, there are at least two big indices.
+
+Suppose that there are exactly two, with $\abs{w_1}=\frac12-\alpha$ and $\abs{w_2}=\frac12-\gamma$, where $\alpha,\gamma\in[0,\frac14)$. Then $\frac18z\ge\frac12-w_1^2-w_2^2=\alpha(1-\alpha)+\gamma(1-\gamma)\ge\frac34(\alpha+\gamma)$. So
+\[
+ c_1\le\sin(\pi\alpha)\sin(\pi\gamma)\le\tfrac14\pi^2(\alpha+\gamma)^2\le\tfrac{\pi^2}{144}z^2\le0.15z .
+\]
+If there are at least three, then $c_1$ is at most the product of three numbers $\abs{\cos\pi w_i}$ with $\sum\cos^2\pi w_i\le z$. So $c_1\le(\frac z3)^{3/2}\le0.15z$, since $z<\frac12$.
+\end{proof}
+
+\begin{example}\label{ex:equality}
+Let $w=t(e_1-e_2)$ with $0<t\le\frac12$ in the even case. Then $\E s(V)^2=\frac12+\frac12(1-2t)^2$. So, apart from the term $\frac16(\theta-1)$, the lower bound for the direction of $k+w$ in Proposition~\ref{prop:excess}(i) loses $\frac12(1-2t)^2$. The bound for the second direction gains the same amount, since $\E H(V)=t$ and $\abs w^2=2t^2$. Hence $\Delta(w)=0$ for all these~$t$. This example only serves as an illustration.
+\end{example}
+
+\begin{corollary}\label{cor:cases}
+For every $\eta\in(0,1)$ there is a $c>0$ such that the following holds for all $n$, in both cases, and for all $w\in\R^n$ with $\abs{w_i}\le\frac12$, where $w\ne0$ in the even case. Either $\Delta(w)\ge c$, or one of the following holds.
+\begin{enumerate}
+\item[(I)] We are in the even case, and $\abs{w-tu}\le\eta t$ for a pair $u$ and some $t$ with $0<t\le\frac12+\eta$.
+\item[(II)] $\abs{w-v}\le\eta$ for a vector $v$ with the entries $\pm\frac12$ on a set $A$ and $0$ elsewhere, where $\abs A\ge2$ is even, and $\abs A\ge4$ in the even case.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+Let $\Delta(w)<c$ with a small $c$. In the even case with $\abs w^2\le\frac12$, Proposition~\ref{prop:round}(i) gives $(\E\abs V)^2/\abs w^2<\frac12+c$. By Proposition~\ref{prop:szarek} for $w/\abs w$, two of the numbers $w_i^2/\abs w^2$ are close to~$\frac12$. This is (I) with $t=\abs w/\sqrt2\le\frac12$.
+
+In the even case with $\abs w^2>\frac12$, Proposition~\ref{prop:round}(iii) gives $z<100c$ and $\frac1{14}(1-c_2)-\frac12c_1<c$. If $c<0.0003$, then $c_2>0$. In the odd case Proposition~\ref{prop:round}(ii) gives $1-c_2<14c$ and $c_1<2c$, and $z$ is small because $c_2\le e^{-2z}$. In both cases let $A$ be the set of the big indices, and let $v$ be the vector with $v_i=\frac12\sgn(w_i)$ on $A$ and $0$ elsewhere. As $\sin^2\pi y\ge4y^2$ for $\abs y\le\frac12$, we have $\abs{w-v}^2\le\frac14z$. The sign of $c_2$ is $(-1)^{\abs A}$, so $\abs A$ is even. If $A$ were empty, then $\abs w^2\le\frac14z$, which is impossible in the even case, and $c_1^2=\prod(1-\sin^2\pi w_i)\ge1-z$, which is impossible in the odd case. If $\abs A=2$ in the even case, then $v=\frac12u$ for a pair~$u$, and this is~(I) with $t=\frac12$.
+\end{proof}
+
+\section{Breaking the ties}
+
+We now treat the cases (I) and~(II). For real numbers $L$ and $R$ with $L+R\ne0$,
+\begin{align}
+ \sgn(L+R)\,R&\ge\sgn(L)\,R+\abs R\,\one_{L=0},\label{eq:tie}\\
+ \sgn(L+R)\,L&\ge\abs L-2\abs R\,\one_{\abs R\ge\abs L>0}.\label{eq:flip}
+\end{align}
+Indeed, if $L\ne0$ and the two signs are different, then $\sgn(L+R)=\sgn(R)$ and $\abs R\ge\abs L$.
+
+\begin{proposition}\label{prop:one}
+For every $B$ there is a constant $C$ such that the following holds for $0<\eta\le\frac1{100}$. Let $k$ be an even resonant sequence with constant $B$, let $u$ be pairs, $0<t\le\frac35$, and let $r$ be vectors with $r\cdot k=r\cdot u=0$ and $\abs r\le\eta t$. Suppose that $a=k+tu+r$ has no ties, that is, $a\cdot x\ne0$ for all~$x$. Then for large $m$
+\[
+ W(a)\ge\frac2\pi\Bigl(1+\frac1N\Bigl(\frac{\theta-1}6+\frac1{10}-C\eta\Bigr)\Bigr).
+\]
+\end{proposition}
+
+\begin{proof}
+Here $u$, $t$ and $r$ depend on~$m$, and $t\to0$ is allowed. In this proof $C$ denotes constants that depend only on~$B$. We write
+\[
+ \ell=k+tu,\quad L=\ell\cdot x=K+tU,\quad U=u\cdot x\in\{0,\pm2\},\quad R=r\cdot x,\quad f=\sgn(L+R),\quad f_0=\sgn(L).
+\]
+Since $K$ is even and $\abs{tU}\le\frac65$, we have $\abs L\ge\frac25\abs K$ if $K\ne0$, and $\abs L=2t$ if $K=0$ and $U\ne0$. So $L=0$ if and only if $K=U=0$. By Lemma~\ref{lem:slice} this event has the probability $(\frac12\kappa+o(1))N^{-1/2}>0$. Since $a$ has no ties, $r\ne0$. Let $\hat r=r/\abs r$.
+
+Let $c=k\cdot\ell/\abs\ell^2$ and $w_0=c\,\ell-k$. Then $\ell$, $w_0$ and $r$ are pairwise orthogonal, and $w_0$ is the component of $tu$ orthogonal to~$\ell$. Since $u\cdot\ell=O(N^{1/4})$, we have $\abs{w_0}=(\sqrt2+o(1))t$ and $c-1=-t\,u\cdot\ell/\abs\ell^2=o(t)$. Let $V_0=w_0\cdot x=cL-K$. We use~\eqref{eq:bessel} with $\ell$, $w_0$ and~$r$.
+
+\emph{The third direction.} By~\eqref{eq:tie}, $\E f\,\hat r\cdot x\ge\E f_0\,\hat r\cdot x+\E\abs{\hat r\cdot x}\one_{L=0}$. Moreover $f_0=\sgn(K)+\frac12U\,\one_{K=0}$. We multiply by $\sN$. By Lemma~\ref{lem:sign} and $\hat r\cdot k=0$ the term with $\sgn(K)$ tends to~$0$. By Lemma~\ref{lem:slice} the one with $U$ tends to $\frac12\kappa\,\E U\,\hat r\cdot x=\frac12\kappa\,u\cdot\hat r=0$. By Lemma~\ref{lem:slice} and Lemma~\ref{lem:cond}(i) the last one is at least $\kappa\,\E\abs{\hat r\cdot x}\one_{U=0}-o(1)\ge\kappa/(2\sqrt2)-o(1)$. So the third term in~\eqref{eq:bessel} is at least $\frac2\pi\cdot\frac1N(\frac18-o(1))$.
+
+\emph{The error where $f\ne f_0$.} Let $Y=\abs{\hat r\cdot x}$. If $L\ne0$ and $f\ne f_0$, then $\abs L\le\abs R\le\eta tY$. If $K=0$, this gives $\abs R\le R^2/(2t)\le\eta tY^2$ and $\abs{V_0}=2ct\le4t\,R^2/(2t)^2\le\eta tY^2$. If $K\ne0$, then $\abs R\le\abs R^3/L^2\le C\eta tY^3/K^2$, and since $\abs{V_0}\le C t\abs K$, also $\abs{V_0}\le Ct\abs K\,\abs R^3/\abs L^3\le C\eta tY^3/K^2$. As $Y^2+Y^3\le8e^Y$, we have in all cases
+\[
+ \bigl(\abs R+\abs{V_0}\bigr)\one_{L\ne0,\,f\ne f_0}\le C\eta t\,\frac{e^Y}{1+K^2}.
+\]
+On $L=0$ we have $V_0=0$. By~\eqref{eq:flip} and Lemma~\ref{lem:exp},
+\begin{equation}\label{eq:loss}
+ \E fL\ge\E\abs L-C\eta N^{-1/2},\qquad\E fV_0\ge\E f_0V_0-C\eta tN^{-1/2}.
+\end{equation}
+
+\emph{The first two directions.} Let $\sigma=\abs{w_0}$ and $h=\E H(V_0)$. We have $k+w_0=c\,\ell$, and $w_0$ is orthogonal to it. By Proposition~\ref{prop:excess}(i), by~\eqref{eq:loss} and since $\E\abs L\le\abs\ell$, the first term in~\eqref{eq:bessel} is at least
+\[
+ \frac2\pi\Bigl(1+\frac1N\Bigl(\frac\theta6+\frac13-\E s(V_0)^2-C\eta-o(1)\Bigr)\Bigr),\qquad\E s(V_0)^2=\sigma^2+1-2h.
+\]
+By Proposition~\ref{prop:excess}(ii) for $f_0$ and~\eqref{eq:loss}, and since $t\le\sigma$ for large~$m$, the second term is at least $\frac2\pi\cdot\frac1N(\sigma^{-2}\pos{h-\sigma^2}^2-C\eta-o(1))$. The sum of the two terms is therefore at least
+\[
+ \frac2\pi\Bigl(1+\frac1N\Bigl(\frac{\theta-1}6+E-C\eta-o(1)\Bigr)\Bigr),\qquad E=2h-\sigma^2-\frac12+\frac{\pos{h-\sigma^2}^2}{\sigma^2}.
+\]
+Here $h\ge\E\abs{V_0}\ge\sigma/\sqrt2$. If $h\ge\sigma^2$, then $E=h^2/\sigma^2-\frac12\ge0$. Otherwise $E\ge\sqrt2\sigma-\sigma^2-\frac12=-(\sigma-\frac1{\sqrt2})^2$, and $\frac1{\sqrt2}<\sigma\le\sqrt2\,t\le\frac{3\sqrt2}5$, so that $E\ge-\frac1{50}$. With the third direction the sum is at least $\frac18-\frac1{50}>\frac1{10}$.
+\end{proof}
+
+\begin{proposition}\label{prop:two}
+For all $B$ and $M$ there is a constant $C$ such that the following holds for $0<\eta\le\frac1{100}$. Let $k$ be a resonant sequence with constant~$B$, and let $v$ be vectors with the entries $\pm\frac12$ on a set $A$ and $0$ elsewhere, where $\abs A$ is even and $4\le\abs A\le M$. Let $r$ be vectors with $r\cdot(k+v)=0$ and $\abs r\le\eta$. If $a=k+v+r$ has no ties, then for large~$m$
+\[
+ W(a)\ge\frac2\pi\Bigl(1+\frac1N\Bigl(\frac{\theta-1}6+\frac1{25}-C\eta\Bigr)\Bigr).
+\]
+\end{proposition}
+
+\begin{proof}
+Let $\ell=k+v$, $L=\ell\cdot x$, $V=v\cdot x$, $R=r\cdot x$, $f=\sgn(L+R)$ and $f_0=\sgn(L)$. Since $\abs A$ is even, $V$ is an integer with $\abs V\le M$, and changing one sign with index in $A$ changes $V$ by~$1$. So there is a $\nu\in\{-1,1\}$ with
+\[
+ V\in J\iff\prod_{i\in A}x_i=\nu ,
+\]
+and this event has probability~$\frac12$.
+
+\emph{The first direction.} On the integers $s^2$ is $1$ on $J$ and $0$ outside, so $\E s(V)^2=\frac12$. We have $v\cdot k=O(q)=o(\sN)$ and $\abs v\ge1$, so Proposition~\ref{prop:excess}(i) applies to $w=v$. Now let $L\ne0$ and $\abs R\ge\abs L$. If $\abs K\le2M$, we use $\abs L\ge1$ and get $\abs R\le\eta Y$, where $Y=\abs{r\cdot x}/\abs r$ if $r\ne0$. If $\abs K>2M$, then $\abs L\ge\frac12\abs K$ and $\abs R\le\abs R^3/L^2\le4\eta Y^3/K^2$. As in the last proof it follows from~\eqref{eq:flip} and Lemma~\ref{lem:exp} that $\E fL\ge\E\abs L-C\eta N^{-1/2}$. So
+\[
+ \frac{(\E fL)^2}{\abs\ell^2}\ge\frac2\pi\Bigl(1+\frac1N\Bigl(\frac{\theta-1}6-C\eta-o(1)\Bigr)\Bigr).
+\]
+
+\emph{The second direction.} Lemma~\ref{lem:slice} gives $\sN\,\Pr(L=0)\to\kappa\Pr(V\in J)=\frac12\kappa$. (Here we take the sum over the $j\in J$ with $\abs j\le M$ of the probabilities of $K=j$, $V=-j$.) As there are no ties, $r\ne0$. Let $\hat r=r/\abs r$. In the same way, with Lemma~\ref{lem:cond}(ii),
+\[
+ \sN\,\E\abs{\hat r\cdot x}\one_{L=0}=\kappa\,\E\abs{\hat r\cdot x}\one_{V\in J}+o(1)\ge\tfrac15\kappa-o(1).
+\]
+We claim that $\sN\,\E f_0\,\hat r\cdot x\to0$. For an integer $y$ with $\abs y\le M$,
+\begin{equation}\label{eq:signs}
+ \sum_{j\in J,\,\abs j\le M}\bigl(\sgn(j+y)-\sgn(j)\bigr)=y .
+\end{equation}
+Indeed, if $y$ increases by~$1$, only the terms with $j=-y$ and $j=-y-1$ change, both by~$1$, and exactly one of these two integers is in~$J$. By Lemma~\ref{lem:slice} and~\eqref{eq:signs}, $\sN\,\E(f_0-\sgn(K))\,\hat r\cdot x=\kappa\,\E V\,\hat r\cdot x+o(1)=\kappa\,v\cdot\hat r+o(1)$. Moreover $\hat r\cdot k=-\hat r\cdot v=O(1)$, and Lemma~\ref{lem:sign} gives $\sN\,\E\sgn(K)\,\hat r\cdot x=\kappa\,\hat r\cdot k+o(1)$. The sum of the two is $\kappa\,\hat r\cdot(k+v)+o(1)=o(1)$. This proves the claim. By~\eqref{eq:tie} we get $\sN\,\E f\,\hat r\cdot x\ge\frac15\kappa-o(1)$. Now use~\eqref{eq:bessel} for $\ell$ and~$r$.
+\end{proof}
+
+\section{Proof of the theorems}\label{sec:proofs}
+
+\step{Proof of Theorem~\ref{thm:main}}
+Suppose that the theorem is false. Then for each $m\ge1$ there is a unit vector $a=a^{(m)}$ without ties with $\max\abs{a_i}\le\frac1m$ and
+\begin{equation}\label{eq:counter}
+ W(a)<\frac2\pi+\frac\beta m,\qquad\beta=\sum_ia_i^4 .
+\end{equation}
+If the conclusion of Proposition~\ref{prop:caseA} holds, then $W(a)\ge(\E\abs{a\cdot x})^2\ge\frac2\pi(1+\frac16\beta-o(\beta))$, a contradiction. Otherwise we apply Proposition~\ref{prop:lattice} and pass to its subsequence. So $a=\rho(k+w)$ and $W(a)=W(k+w)$. We shall find a constant $c_*>0$ with
+\begin{equation}\label{eq:goal}
+ W(k+w)\ge\frac2\pi\Bigl(1+\frac{c_*}N\Bigr)\qquad\text{for infinitely many }m.
+\end{equation}
+This contradicts~\eqref{eq:counter}, because $\beta N=O(1)$.
+
+Recall that $\theta\ge1$. If $k$ is even, then $w\ne0$ for large~$m$. Indeed $K=0$ has positive probability by Lemma~\ref{lem:slice}, and $k+w$ has no ties. We fix a small $\eta>0$, which depends only on the constant $B$ of $k$ and on a bound for~$\abs w$. By Corollary~\ref{cor:cases} one of the following holds for infinitely many~$m$, and we pass to these.
+
+\emph{$\Delta(w)\ge c$.} Then~\eqref{eq:goal} follows from Proposition~\ref{prop:excess}(iii).
+
+\emph{Case~(I).} Then $k$ is even, and $k+w=k+tu+r_0$ with $\abs{r_0}\le\eta t$. The vectors $k$ and $u$ are almost orthogonal, since $\abs{k\cdot u}\le2\max\abs{k_i}=o(\sN)$. So we can write $r_0=\alpha k+\gamma u+r_1$ with $r_1$ orthogonal to $k$ and~$u$, $\abs{r_1}\le\eta t$, $\abs\gamma\le\eta t$ and $\alpha=O(N^{-1/2})$. Therefore $k+w=(1+\alpha)(k+t'u+r)$ with $t'=\frac{t+\gamma}{1+\alpha}$ and $r=\frac{r_1}{1+\alpha}$. If $\eta$ is small and $m$ is large, then $0<t'\le\frac35$ and $\abs r\le4\eta t'$. Now~\eqref{eq:goal} follows from Proposition~\ref{prop:one}, if $\eta$ is small enough.
+
+\emph{Case~(II) with $\abs A\ge4$.} As $\frac14\abs A=\abs v^2$ is bounded, so is~$\abs A$. We subtract from $w-v$ its component in the direction of $k+v$, which has length at most~$\eta$. This gives $k+w=\lambda(k+v+r)$ with $\lambda\to1$, $r\cdot(k+v)=0$ and $\abs r\le2\eta$. Now~\eqref{eq:goal} follows from Proposition~\ref{prop:two}.
+
+\emph{Case~(II) with $\abs A=2$.} Then $k$ is odd. Let $v=\frac12(\epsilon_ie_i+\epsilon_je_j)$ with $\epsilon_i,\epsilon_j\in\{-1,1\}$. We put $k'=k+\epsilon_ie_i$ and $w'=w-\epsilon_ie_i$, so that $k'+w'=k+w$. The sequence $k'$ is even, it satisfies Definition~\ref{def:lattice} (with $16B+1$ in place of~$B$), and $\abs{k'}^2/N\to1$. For~(iii) note that $D_k\le D_{k'}+\frac\pi2$. Moreover $w'$ has distance at most $\eta$ from $\frac12u$ with the pair $u=-\epsilon_ie_i+\epsilon_je_j$. So we are in Case~(I) for $k'$ and $w'$, with $t=\frac12$ and $2\eta$ in place of~$\eta$. In that case we did not use that $w$ is orthogonal to $k+w$. This completes the proof of Theorem~\ref{thm:main}.\qed
+
+\step{The first moment with a shift}
+Let $g$ be a standard normal variable and $Q(s)=\E\abs{g+s}=\frac2\pi\int_0^\infty\bigl(1-\cos(ts)e^{-t^2/2}\bigr)t^{-2}dt$.
+
+\begin{lemma}\label{lem:shift}
+If $\abs a=1$ and $\max\abs{a_i}\le\delta\le1$, then $\bigl|\E\abs{a\cdot x+s}-Q(s)\bigr|\le3\delta$ for all $s\in\R$.
+\end{lemma}
+
+\begin{proof}
+As in~\eqref{eq:idea1}, the difference is $\frac2\pi\int_0^\infty\cos(ts)\bigl(e^{-t^2/2}-\prod\cos(ta_i)\bigr)t^{-2}dt$. For $t\le\frac1\delta$ the bracket is at most $\frac16\delta^2t^4e^{-t^2/2}$ in absolute value by~\eqref{eq:cos}, and for $t>\frac1\delta$ it is at most~$2$. So the difference is at most $\frac2\pi(\frac16\delta^2\sqrt{\pi/2}+2\delta)\le3\delta$.
+\end{proof}
+
+\begin{lemma}\label{lem:Q}
+For every $s_0>0$ there is a $c'>0$ with $Q(s)\ge(\kappa+c')\sqrt{1+s^2}$ whenever $\abs s\ge s_0$.
+\end{lemma}
+
+\begin{proof}
+The function $Q$ is even, $Q(0)=\kappa$, $Q'(0)=0$ and $Q''(s)=\kappa e^{-s^2/2}$. Hence $Q(s)-sQ'(s)=\kappa e^{-s^2/2}$, as both sides have the same derivative and the same value at~$0$. So for $s>0$ the derivative of $Q(s)(1+s^2)^{-1/2}$ has the sign of
+\[
+ (1+s^2)Q'(s)-sQ(s)=Q'(s)-\kappa se^{-s^2/2}=\kappa\int_0^s\bigl(e^{-y^2/2}-e^{-s^2/2}\bigr)dy>0 .\qedhere
+\]
+\end{proof}
+
+\step{Proof of Theorem~\ref{thm:threshold}}
+Let $\delta_0$ be the constant $\delta$ of Theorem~\ref{thm:main}, and let $c'$ be the constant of Lemma~\ref{lem:Q} for $s_0=\delta_0$. We show that $\delta=\min(\delta_0,\frac{c'}3,1)$ has the required property.
+
+If there are ties, we replace $s$ by $s-b\tau$ with a small $\tau>0$. This does not change~$f$, and it removes the ties. So let $a\cdot x\ne s$ for all~$x$. We use one more sign $x_0$ and the function $\sgn(a\cdot x-sx_0)$. It equals $x_0f(x_0x)$. So its coefficients of degree one are $\E f$ and the numbers $\E f(x)x_i$, and
+\[
+ W^{\le1}(f)=W(a^*),\qquad a^*=(-s,a)\in\R^{n+1},\quad\abs{a^*}^2=1+s^2 .
+\]
+This step is well known, see~\cite{FW} and~\cite{Er3}. If $\abs s\le\delta_0$, then the entries of $a^*/\abs{a^*}$ are at most $\delta_0$, there are no ties, and Theorem~\ref{thm:main} gives $W(a^*)\ge\frac2\pi$. If $\abs s\ge\delta_0$, then by~\eqref{eq:bessel} and the two lemmas
+\[
+ W(a^*)^{1/2}\ge\frac{\E\abs{a\cdot x-s}}{\sqrt{1+s^2}}\ge\frac{Q(s)-3\delta}{\sqrt{1+s^2}}\ge\kappa+c'-3\delta\ge\kappa .\qed
+\]
+
+\section{Formal verification}\label{sec:lean}
+
+Theorems~\ref{thm:main} and~\ref{thm:threshold} have been proved in Lean~4~\cite{Lean}, version 4.37.0-rc2, with the library mathlib~\cite{mathlib} at commit \texttt{0c200c9b54}. The source is distributed with this paper. In the notation of the file \texttt{Defs.lean} the statements are
+{\small
+\begin{alltt}
+theorem regular\_halfspaces : \(\exists\) \(\delta\) > 0, \(\exists\) c > 0, \(\forall\) (n : \(\mathbb{N}\)) (a : Fin n \(\to\) \(\mathbb{R}\)),
+  \(\sum\) i, a i \^{} 2 = 1 \(\to\) (\(\forall\) i, |a i| \(\le\) \(\delta\)) \(\to\) (\(\forall\) x, lin a x \(\ne\) 0) \(\to\)
+  2 / \(\pi\) + c * \(\sum\) i, a i \^{} 4 \(\le\) W a
+theorem regular\_halfspaces\_threshold : \(\exists\) \(\delta\) > 0, \(\forall\) (n : \(\mathbb{N}\)) (a : Fin n \(\to\) \(\mathbb{R}\))
+  (s b : \(\mathbb{R}\)), b = 1 \(\vee\) b = -1 \(\to\) \(\sum\) i, a i \^{} 2 = 1 \(\to\) (\(\forall\) i, |a i| \(\le\) \(\delta\)) \(\to\)
+  let f : Cube n \(\to\) \(\mathbb{R}\) := fun x =>
+    if lin a x = s then b else Real.sign (lin a x - s)
+  2 / \(\pi\) \(\le\) (Ex f) \^{} 2 + \(\sum\) i, (Ex fun x => f x * sg (x i)) \^{} 2
+\end{alltt}
+}
+Here \texttt{Cube n} is \texttt{Fin n $\to$ Bool}, \texttt{sg} maps \texttt{true} to $1$ and \texttt{false} to~$-1$, \texttt{lin a x} is $a\cdot x$, \texttt{Ex} is the mean over the cube, and \texttt{W} is the function $W$ of this paper. These are all the definitions a reader has to check. The theorem \texttt{exists\_regular} shows that for every $\delta>0$ there are vectors that satisfy the hypotheses of Theorem~\ref{thm:main}.
+
+The proofs use the three standard axioms of Lean (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}), no result from the literature is assumed, and \texttt{native\_decide} is not used. A script builds everything from the sources and compares definitions, statements and axioms with recorded ones. This took $70$ seconds on a laptop with an M4 Pro processor. Two independent proof checkers, \texttt{con-leche} and \texttt{nanoda}, accept Theorems~\ref{thm:main} and~\ref{thm:threshold} and \texttt{exists\_regular}, with everything that they use from mathlib. The facts about majority and Example~\ref{ex:equality} have been checked by Lean itself only.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+& Lean theorem & file\\
+\midrule
+Theorem~\ref{thm:main} & \texttt{regular\_halfspaces} & \texttt{Main}\\
+Theorem~\ref{thm:threshold} & \texttt{regular\_halfspaces\_threshold} & \texttt{Threshold}\\
+Lemma~\ref{lem:third}, Proposition~\ref{prop:szarek} & \texttt{third\_moment}, \texttt{szarek\_excess}, \texttt{szarek\_stable} & \texttt{Szarek}\\
+Propositions~\ref{prop:caseA} and~\ref{prop:lattice} & \texttt{dichotomy} & \texttt{Resonance}\\
+Lemma~\ref{lem:slice} & \texttt{Lat.slice\_on}, \texttt{slice\_dep} & \texttt{Slices}, \texttt{TieTools}\\
+Proposition~\ref{prop:excess} & \texttt{Lat.excess\_a}, \texttt{Lat.excess\_b}, \texttt{Lat.excess} & \texttt{Excess}\\
+Proposition~\ref{prop:round} & \texttt{even\_small}, \texttt{odd\_all}, \texttt{even\_all}, \texttt{even\_large} & \texttt{Rounding}\\
+Example~\ref{ex:equality} & \texttt{pair\_sd}, \texttt{pair\_H}, \texttt{pair\_Delta} & \texttt{Examples}\\
+Corollary~\ref{cor:cases} & \texttt{trichotomy} & \texttt{Rounding}\\
+Propositions~\ref{prop:one} and~\ref{prop:two} & \texttt{case\_one}, \texttt{case\_two} & \texttt{CaseI}, \texttt{CaseII}\\
+Majority, Section~\ref{sec:intro} & \texttt{majority\_even}, \texttt{majority\_odd} & \texttt{Examples}\\
+\bottomrule
+\end{tabular}
+\end{center}
+The formal proof follows the text. The main differences are as follows. The function $H$ is defined by~\eqref{eq:Hs}, and only the part of~\eqref{eq:H} that the proof needs is shown. The function $Q$ of Section~\ref{sec:proofs} is defined by its integral. The file \texttt{claims.md} lists the Lean theorems for every numbered statement, in the form in which the proof needs it. The following is not formal: the statements about results of others, and the numerical remark below.
+
+\section{Remarks}
+
+\emph{The constants.} The proof is by contradiction, and Lemma~\ref{lem:slice} and the choice of subsequences hide the dependence of $\delta$ and $c$ on the data. We have not tried to extract explicit constants.
+
+\emph{A numerical remark.} The script \texttt{check.py} computes $W(a)$ in floating point arithmetic for $10000$ random vectors with $21$ to $46$ coefficients that are close to multiples of integer vectors and have no ties. The smallest value of $(W(a)-\frac2\pi)/\sum a_i^4$ that it finds is~$0.0961$. This is an observation and not a bound for~$c$.
+
+\emph{What is open.} The conjecture is open for halfspaces with large coefficients. The argument of this paper does not apply to them.
+
+\section*{Note on AI assistance}
+AI systems found the proofs, wrote the Lean formalization and the programs, searched the literature and wrote this paper (Anthropic Claude), and reviewed it (OpenAI Codex). No person has checked the arguments. The literature search of 25 December 2026 covered arXiv, the AIRR catalogue, Hexagon, Zenodo, GitHub and the general web, mostly in English. It was not exhaustive.
+
+\begin{thebibliography}{99}
+\bibitem{Anon} Anonymous, \emph{A sharp stop-loss bound for Rademacher sums, the constant two in a concave comparison, and local extremal sets on the discrete cube}, version 0.1.0, 26 November 2026, \href{https://doi.org/10.5281/zenodo.24548728}{doi:10.5281/zenodo.24548728}.
+\bibitem{BMNO} A. Bara\'nski, D. Murawski, P. Nayar and K. Oleszkiewicz, On the optimal $L_p$-$L_4$ Khintchine inequality, \href{https://arxiv.org/abs/2503.11869}{arXiv:2503.11869} (2025).
+\bibitem{BKS} I. Benjamini, G. Kalai and O. Schramm, Noise sensitivity of Boolean functions and applications to percolation, \emph{Publ. Math. Inst. Hautes \'Etudes Sci.} 90 (1999), 5--43.
+\bibitem{DDS} A. De, I. Diakonikolas and R. A. Servedio, A robust Khintchine inequality, and algorithms for computing optimal constants in Fourier analysis and high-dimensional geometry, \emph{SIAM J. Discrete Math.} 30 (2016), 1058--1094, \href{https://arxiv.org/abs/1207.2229}{arXiv:1207.2229}.
+\bibitem{Er0} L. Eriksson, \emph{Sharp $L_p$--$L_1$ Khintchine inequalities, Beta--Wallis stability, and the universal $L_p$--$L_q$ lattice--Edgeworth resonance}, 13 December 2026, \href{https://airr.science/papers/ARR-2026-4ZVY9CP8YS9YK90A/}{ARR-2026-4ZVY9CP8YS9YK90A}.
+\bibitem{Er1} L. Eriksson, \emph{Lattice corrections to the minimum average distance of binary codes}, 21 December 2026, \href{https://airr.science/papers/ARR-2026-2F1JP5A7M0961VCK/}{ARR-2026-2F1JP5A7M0961VCK}.
+\bibitem{Er2} L. Eriksson, \emph{The first finite-dimensional correction to minimum average Hamming distance}, 22 December 2026, \href{https://airr.science/papers/ARR-2026-7EPP6ZKBDB9N7TKZ/}{ARR-2026-7EPP6ZKBDB9N7TKZ}.
+\bibitem{Er3} L. Eriksson, \emph{The Fourier weight of halfspaces and the geometry of small Rademacher moments}, 24 December 2026, \href{https://airr.science/papers/ARR-2026-3VQD8RRE3H8E6925/}{ARR-2026-3VQD8RRE3H8E6925}.
+\bibitem{FH} Y. Fang and H. Huang, Average pairwise Hamming distance of a subset in a hypercube, \href{https://arxiv.org/abs/2610.40486}{arXiv:2610.40486} (2026).
+\bibitem{FW} X. Fang and T. Wang, A two-regime Khintchine inequality and an improved bound on the degree-1 Fourier weight for linear threshold functions, \href{https://arxiv.org/abs/2608.27908}{arXiv:2608.27908v2} (2026).
+\bibitem{Gopi} S. Gopi, \emph{Stability of linear threshold functions}, B.\,Tech. project report, IIT Bombay, 2013, \url{https://gopisivakanth.github.io/files/UndergraduateThesis_IITBombay.pdf}.
+\bibitem{GL} C. Gotsman and N. Linial, Spectral properties of threshold functions, \emph{Combinatorica} 14 (1994), 35--50.
+\bibitem{KD} V. K. Ky and A. Dang, Thirty conjectures in Boolean function analysis, with a technical supplement as an ancillary file, \href{https://arxiv.org/abs/2612.30196}{arXiv:2612.30196v1} (18 December 2026).
+\bibitem{Ky} V. K. Ky, Higher-order noise stability on the Boolean cube, \href{https://arxiv.org/abs/2612.24787}{arXiv:2612.24787v1} (15 December 2026).
+\bibitem{LO} R. Lata\l a and K. Oleszkiewicz, On the best constant in the Khinchin--Kahane inequality, \emph{Studia Math.} 109 (1994), 101--104.
+\bibitem{mathlib} The mathlib Community, The Lean mathematical library, in \emph{Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020)}, ACM, 2020, 367--381.
+\bibitem{MORS} K. Matulef, R. O'Donnell, R. Rubinfeld and R. A. Servedio, Testing halfspaces, \emph{SIAM J. Comput.} 39 (2010), 2004--2047.
+\bibitem{Lean} L. de Moura and S. Ullrich, The Lean 4 theorem prover and programming language, in \emph{Automated Deduction -- CADE 28}, Lecture Notes in Comput. Sci. 12699, Springer, 2021, 625--635.
+\bibitem{OD} R. O'Donnell, \emph{Analysis of Boolean functions}, Cambridge University Press, 2014, \href{https://arxiv.org/abs/2105.10386}{arXiv:2105.10386}.
+\bibitem{Sz} S. J. Szarek, On the best constants in the Khinchin inequality, \emph{Studia Math.} 58 (1976), 197--208.
+\bibitem{TT} C. Tang and T. Tkocz, Szarek and Ball made simple, \href{https://arxiv.org/abs/2610.28384}{arXiv:2610.28384} (2026).
+\bibitem{Tu} D. Turturean, \emph{A proof of the odd-majority conjecture of Ky and Dang for first-level Fourier coefficients}, 23 December 2026, \href{https://hexagonmath.org/2612.06252v1}{hexagon:2612.06252v1}.
+\bibitem{Xie} X. Xie, Stability of Szarek's inequality with best constant, \href{https://arxiv.org/abs/2610.07526}{arXiv:2610.07526} (2026).
+\bibitem{Yu1} L. Yu, On average distance, level-1 Fourier weight, and Chang's lemma, \href{https://arxiv.org/abs/2504.02593}{arXiv:2504.02593v2} (2026).
+\bibitem{Yu2} L. Yu, A sharp small-coefficient variant of Khintchine's inequality and the sharp $\pi/2$ theorem, \href{https://arxiv.org/abs/2608.29703}{arXiv:2608.29703} (2026).
+\end{thebibliography}
+\end{document}
