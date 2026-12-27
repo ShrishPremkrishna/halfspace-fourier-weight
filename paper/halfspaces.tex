@@ -40,7 +40,7 @@
 
 \begin{document}
 \begin{abstract}
-A conjecture usually attributed to Benjamini, Kalai and Schramm says that every halfspace on the discrete cube has Fourier weight at least $2/\pi$ on degrees $0$ and~$1$. We prove this for all halfspaces with small coefficients: there is an absolute constant $\delta>0$ such that it holds for $\sgn(a\cdot x-s)$ whenever $\abs a=1$, $\max\abs{a_i}\le\delta$ and $s$ is any real number, with one fixed sign, $1$ or~$-1$, on all ties. For $s=0$ and without ties the weight is at least $2/\pi+c\sum a_i^4$ with an absolute constant $c>0$. Before, this was known with an error term. The general case remains open, and the proof gives no value for~$\delta$.
+A conjecture usually attributed to Benjamini, Kalai and Schramm says that every halfspace on the discrete cube has Fourier weight at least $2/\pi$ on degrees $0$ and~$1$. We prove this for all halfspaces with small coefficients: there is an absolute constant $\delta>0$ such that it holds for $\sgn(a\cdot x-s)$ whenever $\abs a=1$, $\max\abs{a_i}\le\delta$ and $s$ is any real number, with one fixed sign, $1$ or~$-1$, on all ties. For $s=0$ and without ties the weight is at least $2/\pi+c\sum a_i^4$ with an absolute constant $c>0$. Before, this was known with an error term. The proof gives no value for~$\delta$. A later paper proves the general case.
 
 The difficulty is a resonance between $a$ and a lattice, which can push $(\E\abs{a\cdot x})^2$ below $2/\pi$. We show that the weight lost in the direction of $a$ comes back in a second direction. The two are compared by an inequality of Szarek type for rounding errors. Both theorems have been formally verified in Lean.
 \end{abstract}
@@ -58,7 +58,7 @@ be its Fourier weight on degrees $0$ and~$1$. A \emph{halfspace}, or linear thre
 Every halfspace $f$ with values in $\{-1,1\}$ satisfies $W^{\le1}(f)\ge\frac2\pi$.
 \end{conjecture}
 
-This is Conjecture~5.3 in the book of O'Donnell~\cite{OD}, where it is called folklore. It is usually attributed to Benjamini, Kalai and Schramm, who conjectured in~\cite[Remark~3.7]{BKS} that among the weighted majority functions the one with equal weights minimizes the sum of the squared influences. Majority functions show that $\frac2\pi$ would be best possible. We prove the conjecture if all coefficients are small. Such halfspaces are often called \emph{regular}.
+This is Conjecture~5.3 in the book of O'Donnell~\cite{OD}, where it is called folklore. It is usually attributed to Benjamini, Kalai and Schramm, who conjectured in~\cite[Remark~3.7]{BKS} that among the weighted majority functions with threshold zero the one with equal weights minimizes the sum of the squared influences. Majority functions show that $\frac2\pi$ would be best possible. We prove the conjecture if all coefficients are small. Such halfspaces are often called \emph{regular}.
 
 \begin{theorem}\label{thm:main}
 There are absolute constants $\delta>0$ and $c>0$ such that the following holds. Let $a\in\R^n$ with $\sum a_i^2=1$ and $\max\abs{a_i}\le\delta$, and suppose that $a\cdot x\ne0$ for all $x\in\{-1,1\}^n$. Then $f(x)=\sgn(a\cdot x)$ satisfies
@@ -71,7 +71,7 @@ There are absolute constants $\delta>0$ and $c>0$ such that the following holds.
 There is an absolute constant $\delta>0$ such that the following holds. Let $a\in\R^n$ with $\sum a_i^2=1$ and $\max\abs{a_i}\le\delta$, let $s\in\R$ and $b\in\{-1,1\}$. Let $f(x)=\sgn(a\cdot x-s)$ if $a\cdot x\ne s$, and $f(x)=b$ otherwise. Then $W^{\le1}(f)\ge\frac2\pi$.
 \end{theorem}
 
-Both theorems, with complete proofs, have been checked in Lean (Section~\ref{sec:lean}). The proof is by contradiction and compactness, and it gives no value for $\delta$ or~$c$. For halfspaces with large coefficients the conjecture remains open.
+Both theorems, with complete proofs, have been checked in Lean (Section~\ref{sec:lean}). The proof is by contradiction and compactness, and it gives no value for $\delta$ or~$c$. For halfspaces with large coefficients the conjecture was open when this paper was written. A later paper~\cite{Later} proves it in general.
 
 \step{What was known}
 Gotsman and Linial~\cite{GL} observed that $W^{\le1}(f)\ge\frac12$ for every halfspace. De, Diakonikolas and Servedio~\cite{DDS} proved a bound $\frac12+c$. Fang and Wang~\cite{FW} obtained $0.55100929$, and Eriksson~\cite{Er3} obtained $\frac{625}{1024}>0.6103$. These bounds hold for all halfspaces.
@@ -724,7 +724,7 @@ The formal proof follows the text. The main differences are as follows. The func
 
 \emph{A numerical remark.} The script \texttt{check.py} computes $W(a)$ in floating point arithmetic for $10000$ random vectors with $21$ to $46$ coefficients that are close to multiples of integer vectors and have no ties. The smallest value of $(W(a)-\frac2\pi)/\sum a_i^4$ that it finds is~$0.0961$. This is an observation and not a bound for~$c$.
 
-\emph{What is open.} The conjecture is open for halfspaces with large coefficients. The argument of this paper does not apply to them.
+\emph{Large coefficients.} The argument of this paper does not apply to halfspaces with large coefficients. They are treated in~\cite{Later}.
 
 \section*{Note on AI assistance}
 AI systems found the proofs, wrote the Lean formalization and the programs, searched the literature and wrote this paper (Anthropic Claude), and reviewed it (OpenAI Codex). No person has checked the arguments. The literature search of 25 December 2026 covered arXiv, the AIRR catalogue, Hexagon, Zenodo, GitHub and the general web, mostly in English. It was not exhaustive.
@@ -748,6 +748,7 @@ AI systems found the proofs, wrote the Lean formalization and the programs, sear
 \bibitem{mathlib} The mathlib Community, The Lean mathematical library, in \emph{Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020)}, ACM, 2020, 367--381.
 \bibitem{MORS} K. Matulef, R. O'Donnell, R. Rubinfeld and R. A. Servedio, Testing halfspaces, \emph{SIAM J. Comput.} 39 (2010), 2004--2047.
 \bibitem{Lean} L. de Moura and S. Ullrich, The Lean 4 theorem prover and programming language, in \emph{Automated Deduction -- CADE 28}, Lecture Notes in Comput. Sci. 12699, Springer, 2021, 625--635.
+\bibitem{Later} S. Premkrishna, \emph{Every halfspace has Fourier weight more than $2/\pi$ on degrees $0$ and $1$}, December 2026, \url{https://github.com/ShrishPremkrishna/halfspace-two-over-pi}.
 \bibitem{OD} R. O'Donnell, \emph{Analysis of Boolean functions}, Cambridge University Press, 2014, \href{https://arxiv.org/abs/2105.10386}{arXiv:2105.10386}.
 \bibitem{Sz} S. J. Szarek, On the best constants in the Khinchin inequality, \emph{Studia Math.} 58 (1976), 197--208.
 \bibitem{TT} C. Tang and T. Tkocz, Szarek and Ball made simple, \href{https://arxiv.org/abs/2610.28384}{arXiv:2610.28384} (2026).

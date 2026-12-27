@@ -10,7 +10,7 @@ A halfspace is a function f(x) = sgn(a·x − s) on the cube {−1, 1}ⁿ. A con
 
 **Theorem 2.** There is an absolute constant δ > 0 such that the conjecture is true for sgn(a·x − s) for every unit vector a with max |aᵢ| ≤ δ, every real s, and one fixed sign, 1 or −1, on all ties.
 
-The proof gives no values for δ and c. **The conjecture remains open for halfspaces with large coefficients.**
+The proof gives no values for δ and c. **For halfspaces with large coefficients the conjecture was open when this paper was written. [A later paper](https://github.com/ShrishPremkrishna/halfspace-two-over-pi) proves it in general.**
 
 **What was known.** For all halfspaces: 1/2 (Gotsman and Linial 1994), 1/2 + c (De, Diakonikolas and Servedio, [arXiv:1207.2229](https://arxiv.org/abs/1207.2229)), 0.55100929 (Fang and Wang, [arXiv:2608.27908](https://arxiv.org/abs/2608.27908)), 625/1024 (Eriksson, [ARR-2026-3VQD8RRE3H8E6925](https://airr.science/papers/ARR-2026-3VQD8RRE3H8E6925/)). For small coefficients: 2/π minus an error that tends to 0 (O'Donnell's book, Theorem 5.16; Matulef, O'Donnell, Rubinfeld and Servedio 2010; Gopi 2013). The error is at most a constant times ∑ aᵢ⁴ by results of Yu ([arXiv:2504.02593](https://arxiv.org/abs/2504.02593)) and, with the sharp constant for the first moment, of Xie ([arXiv:2610.07526](https://arxiv.org/abs/2610.07526)), Ky and Dang ([arXiv:2612.30196](https://arxiv.org/abs/2612.30196)) and Eriksson ([ARR-2026-4ZVY9CP8YS9YK90A](https://airr.science/papers/ARR-2026-4ZVY9CP8YS9YK90A/), [ARR-2026-7EPP6ZKBDB9N7TKZ](https://airr.science/papers/ARR-2026-7EPP6ZKBDB9N7TKZ/)).
 
